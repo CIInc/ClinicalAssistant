@@ -153,10 +153,10 @@ Focus: Expanding beyond lab observations to encompass broader clinical history, 
   - [x] UCUM unit conversion logic for core clinical lab analytes (glucose, cholesterol, creatinine, bilirubin, electrolytes).
   - [x] User preference for Preferred Unit System with secondary unit display on inspection sheets and trend charts.
   - [x] Unify compatible UCUM unit series into a single longitudinal chart timeline without modifying raw underlying source record payloads.
-- [ ] **Demographic Lab Reference Range Baselines & Age/Sex Normalization** ([#166](https://github.com/Aymeric/ClinicalAssistant/issues/166)):
-  - [ ] Bundled offline demographic reference range catalog based on consensus clinical standards (IFCC, AACC/ADLM, CDC) for common routine analytes.
-  - [ ] Optional local profile fields (birth year/age, biological sex) stored in encrypted vault to display secondary demographic baselines when source bounds are missing.
-  - [ ] Non-diagnostic educational disclaimers clarifying that laboratory-specific instrument intervals always take legal precedence over population norms.
+- [x] **Demographic Lab Reference Range Baselines & Age/Sex Normalization** ([#166](https://github.com/Aymeric/ClinicalAssistant/issues/166)):
+  - [x] Bundled offline demographic reference range catalog based on consensus clinical standards (IFCC, AACC/ADLM, CDC) for common routine analytes.
+  - [x] Optional local profile fields (birth year/age, biological sex) stored in encrypted vault to display secondary demographic baselines when source bounds are missing.
+  - [x] Non-diagnostic educational disclaimers clarifying that laboratory-specific instrument intervals always take legal precedence over population norms.
 - [x] **Clinical Safety & Critical Value Red-Flag Alerts** ([#79](https://github.com/Aymeric/ClinicalAssistant/issues/79)):
   - [x] High-visibility emergency caution banners when newly entered or imported vitals cross consensus critical red-flag thresholds:
     - *Hypertensive Crisis*: Systolic $\ge 180$ mmHg and/or Diastolic $\ge 120$ mmHg.

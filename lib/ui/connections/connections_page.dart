@@ -9,6 +9,7 @@ import '../../data/critical_safety_preferences.dart';
 import '../../data/vault_security_service.dart';
 import '../../integrations/fhir_file_import.dart';
 import '../../integrations/fhir_provider_presets.dart';
+import '../../models/demographic_profile.dart';
 import '../../models/health_record.dart';
 import '../../notifications/result_notification_manager.dart';
 import '../../notifications/result_notification_settings.dart';
@@ -59,6 +60,8 @@ class ConnectionsPage extends StatelessWidget {
     this.onRestingHeartRateProfileChanged,
     this.preferredUnitSystem = ClinicalUnitSystem.usConventional,
     this.onPreferredUnitSystemChanged,
+    this.demographicProfile = const DemographicProfile(),
+    this.onDemographicProfileChanged,
   });
 
   final bool busy;
@@ -97,6 +100,8 @@ class ConnectionsPage extends StatelessWidget {
   final ValueChanged<RestingHeartRateProfile>? onRestingHeartRateProfileChanged;
   final ClinicalUnitSystem preferredUnitSystem;
   final ValueChanged<ClinicalUnitSystem>? onPreferredUnitSystemChanged;
+  final DemographicProfile demographicProfile;
+  final ValueChanged<DemographicProfile>? onDemographicProfileChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -386,6 +391,11 @@ class ConnectionsPage extends StatelessWidget {
               ],
             ),
           ),
+        ),
+        const SizedBox(height: 24),
+        _DemographicProfileCard(
+          profile: demographicProfile,
+          onChanged: onDemographicProfileChanged,
         ),
         const SizedBox(height: 24),
         Card(
@@ -2438,6 +2448,254 @@ class _SourceOutcomeStatusBadge extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _DemographicProfileCard extends StatelessWidget {
+  const _DemographicProfileCard({
+    required this.profile,
+    required this.onChanged,
+  });
+
+  final DemographicProfile profile;
+  final ValueChanged<DemographicProfile>? onChanged;
+
+  Future<void> _editBirthYear(BuildContext context) async {
+    final controller = TextEditingController(
+      text: profile.birthYear?.toString() ?? '',
+    );
+    final year = await showDialog<int?>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Set Birth Year'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Enter your birth year (e.g. 1985). This is stored strictly in your encrypted on-device vault and used only to determine age-specific lab baseline intervals.',
+              style: TextStyle(fontSize: 13),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              key: const ValueKey('birth-year-input'),
+              controller: controller,
+              autofocus: true,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(
+                labelText: 'Birth Year',
+                hintText: 'YYYY',
+                border: OutlineInputBorder(),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, -1),
+            child: const Text('Clear'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            key: const ValueKey('save-birth-year-button'),
+            onPressed: () {
+              final parsed = int.tryParse(controller.text.trim());
+              final currentYear = DateTime.now().year;
+              if (parsed != null && parsed >= 1900 && parsed <= currentYear) {
+                Navigator.pop(dialogContext, parsed);
+              } else if (controller.text.trim().isEmpty) {
+                Navigator.pop(dialogContext, -1);
+              } else {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      'Please enter a valid year between 1900 and $currentYear',
+                    ),
+                  ),
+                );
+              }
+            },
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+
+    if (year != null && onChanged != null) {
+      if (year == -1) {
+        onChanged!(profile.copyWith(clearBirthYear: true));
+      } else {
+        onChanged!(profile.copyWith(birthYear: year));
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final age = profile.calculateAge();
+
+    return Card(
+      key: const ValueKey('demographic-profile-card'),
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.person_outline, size: 20),
+                const SizedBox(width: 8),
+                const Expanded(
+                  child: Text(
+                    'Demographic Baseline Profile',
+                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    'Optional',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Specify optional demographic parameters to display consensus baseline reference ranges (IFCC, AACC/ADLM, CDC) for routine lab tests when source ranges are missing or sex-stratified.',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 14),
+            Text(
+              'Biological Sex',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 6),
+            SegmentedButton<BiologicalSex>(
+              key: const ValueKey('biological-sex-selector'),
+              showSelectedIcon: true,
+              segments: const [
+                ButtonSegment(
+                  value: BiologicalSex.unspecified,
+                  label: Text('Unspecified', style: TextStyle(fontSize: 12)),
+                ),
+                ButtonSegment(
+                  value: BiologicalSex.female,
+                  label: Text('Female', style: TextStyle(fontSize: 12)),
+                ),
+                ButtonSegment(
+                  value: BiologicalSex.male,
+                  label: Text('Male', style: TextStyle(fontSize: 12)),
+                ),
+                ButtonSegment(
+                  value: BiologicalSex.other,
+                  label: Text('Other', style: TextStyle(fontSize: 12)),
+                ),
+              ],
+              selected: {profile.biologicalSex},
+              onSelectionChanged: onChanged == null
+                  ? null
+                  : (selection) {
+                      if (selection.isNotEmpty) {
+                        onChanged!(
+                          profile.copyWith(biologicalSex: selection.first),
+                        );
+                      }
+                    },
+            ),
+            const SizedBox(height: 14),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Birth Year',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        profile.birthYear != null
+                            ? '${profile.birthYear} (approx. $age yrs)'
+                            : 'Not specified (defaults to adult)',
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                OutlinedButton.icon(
+                  key: const ValueKey('edit-birth-year-button'),
+                  onPressed: onChanged == null
+                      ? null
+                      : () => _editBirthYear(context),
+                  icon: const Icon(Icons.edit_calendar, size: 16),
+                  label: Text(
+                    profile.birthYear != null ? 'Change' : 'Set year',
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.surfaceContainerLow,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.lock_outline,
+                    size: 14,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      'Stored strictly locally in encrypted keystore. Never sent to any server.',
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

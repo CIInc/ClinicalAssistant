@@ -382,6 +382,7 @@ class _HealthHomeState extends State<HealthHome> with WidgetsBindingObserver {
         isNumeric: isNumeric,
         isPinned: isPinned,
         restingHeartRateCriticalLow: _controller.restingHeartRateCriticalLow,
+        demographicProfile: _controller.demographicProfile,
         onOpenGuideline: _openGuideline,
         onTogglePin: () async {
           final newState = await _controller.pinnedPreferences.togglePin(
@@ -1085,6 +1086,8 @@ class _HealthHomeState extends State<HealthHome> with WidgetsBindingObserver {
             _controller.setRestingHeartRateProfile,
         preferredUnitSystem: _controller.preferredUnitSystem,
         onPreferredUnitSystemChanged: _controller.setPreferredUnitSystem,
+        demographicProfile: _controller.demographicProfile,
+        onDemographicProfileChanged: _controller.setDemographicProfile,
       ),
       ExportPage(
         records: _controller.records,

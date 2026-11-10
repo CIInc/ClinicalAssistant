@@ -6,14 +6,15 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../data/clinical_unit_preferences.dart';
 import '../data/critical_safety_preferences.dart';
+import '../data/demographic_profile_preferences.dart';
 import '../data/encrypted_record_store.dart';
 import '../data/pinned_metrics_preferences.dart';
 import '../data/synthetic_demonstration_data.dart';
 import '../data/vault_backup_service.dart';
-import '../terminology/clinical_unit_converter.dart';
 import '../integrations/fhir_file_import.dart';
 import '../integrations/fhir_portal_importer.dart';
 import '../integrations/health_platform_importer.dart';
+import '../models/demographic_profile.dart';
 import '../models/health_record.dart';
 import '../models/manual_medication_details.dart';
 import '../models/medication_adherence_log.dart';
@@ -21,6 +22,7 @@ import '../records/manual_record_edit_sheet.dart';
 import '../sync/foreground_sync_state.dart';
 import '../sync/import_progress.dart';
 import '../sync/source_import_history.dart';
+import '../terminology/clinical_unit_converter.dart';
 
 class HealthDataController extends ChangeNotifier {
   HealthDataController({
@@ -32,6 +34,7 @@ class HealthDataController extends ChangeNotifier {
     PinnedMetricsPreferences? pinnedPreferences,
     CriticalSafetyPreferences? safetyPreferences,
     ClinicalUnitPreferences? unitPreferences,
+    DemographicProfilePreferences? demographicPreferences,
     VaultBackupService? vaultBackupService,
   }) : _store = store ?? EncryptedRecordStore(),
        _healthImporter = healthImporter ?? HealthPlatformImporter(),
@@ -68,6 +71,15 @@ class HealthDataController extends ChangeNotifier {
                    storage: secureStorage ?? const FlutterSecureStorage(),
                  ),
            ),
+       _demographicPreferences =
+           demographicPreferences ??
+           DemographicProfilePreferences(
+             storage:
+                 syncValueStore ??
+                 SecureSyncValueStore(
+                   storage: secureStorage ?? const FlutterSecureStorage(),
+                 ),
+           ),
        _vaultBackupService = vaultBackupService ?? VaultBackupService();
 
   static const _fhirBaseKey = 'fhir_base_url_v1';
@@ -89,6 +101,7 @@ class HealthDataController extends ChangeNotifier {
   final CriticalSafetyPreferences _safetyPreferences;
   final VaultBackupService _vaultBackupService;
   final ClinicalUnitPreferences _unitPreferences;
+  final DemographicProfilePreferences _demographicPreferences;
   late final SourceImportHistoryStore _historyStore = SourceImportHistoryStore(
     storage: _syncValueStore,
   );
@@ -101,7 +114,23 @@ class HealthDataController extends ChangeNotifier {
   PinnedMetricsPreferences get pinnedPreferences => _pinnedPreferences;
   CriticalSafetyPreferences get safetyPreferences => _safetyPreferences;
   ClinicalUnitPreferences get unitPreferences => _unitPreferences;
+  DemographicProfilePreferences get demographicPreferences =>
+      _demographicPreferences;
   VaultBackupService get vaultBackupService => _vaultBackupService;
+
+  DemographicProfile _demographicProfile = const DemographicProfile();
+  DemographicProfile get demographicProfile => _demographicProfile;
+
+  Future<void> loadDemographicPreferences() async {
+    _demographicProfile = await _demographicPreferences.getProfile();
+    notifyListeners();
+  }
+
+  Future<void> setDemographicProfile(DemographicProfile profile) async {
+    _demographicProfile = profile;
+    await _demographicPreferences.saveProfile(profile);
+    notifyListeners();
+  }
 
   ClinicalUnitSystem _preferredUnitSystem = ClinicalUnitSystem.usConventional;
   ClinicalUnitSystem get preferredUnitSystem => _preferredUnitSystem;
@@ -210,6 +239,7 @@ class HealthDataController extends ChangeNotifier {
     unawaited(_loadImportHistory());
     unawaited(loadSafetyPreferences());
     unawaited(loadUnitPreferences());
+    unawaited(loadDemographicPreferences());
   }
 
   Future<void> _loadImportHistory() async {

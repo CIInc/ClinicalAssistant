@@ -8,12 +8,14 @@ import '../../guidelines/clinical_guideline.dart';
 import '../../guidelines/related_guidelines_widget.dart';
 import '../../models/clinical_panel.dart';
 import '../../models/coverage_details.dart';
+import '../../models/demographic_profile.dart';
 import '../../models/health_record.dart';
 import '../../models/manual_medication_details.dart';
 import '../../models/procedure_details.dart';
 import '../../safety/critical_safety_evaluator.dart';
 import '../../terminology/clinical_unit_converter.dart';
 import '../../terminology/cross_provider_reconciler.dart';
+import '../../terminology/demographic_reference_catalog.dart';
 import '../../terminology/loinc_dictionary.dart';
 import '../../trends/health_trend.dart';
 import '../shared/record_widgets.dart';
@@ -32,6 +34,7 @@ class RecordDetailsSheet extends StatefulWidget {
     this.onOpenGuideline,
     this.restingHeartRateCriticalLow,
     this.reconciledGroup,
+    this.demographicProfile,
   });
 
   final HealthRecord record;
@@ -45,6 +48,7 @@ class RecordDetailsSheet extends StatefulWidget {
   final ValueChanged<ClinicalGuideline>? onOpenGuideline;
   final double? restingHeartRateCriticalLow;
   final ReconciledRecordGroup? reconciledGroup;
+  final DemographicProfile? demographicProfile;
 
   @override
   State<RecordDetailsSheet> createState() => _RecordDetailsSheetState();
@@ -362,84 +366,305 @@ class _RecordDetailsSheetState extends State<RecordDetailsSheet> {
             ),
             Builder(
               builder: (context) {
-                if (record.referenceRange == null) {
-                  return const SizedBox.shrink();
-                }
                 final numeric = parseHealthRecordValue(record.value);
-                if (numeric == null) return const SizedBox.shrink();
-                final range = HealthReferenceRange.tryParse(
-                  record.referenceRange!,
-                );
-                if (range == null) return const SizedBox.shrink();
-                final status = range.evaluate(numeric);
-                if (status == HealthReferenceStatus.unspecified) {
-                  return const SizedBox.shrink();
-                }
-                final (
-                  Color badgeColor,
-                  String statusText,
-                  IconData statusIcon,
-                ) = switch (status) {
-                  HealthReferenceStatus.within => (
-                    Colors.teal,
-                    'Within range (${record.referenceRange})',
-                    Icons.check_circle_outline,
-                  ),
-                  HealthReferenceStatus.above => (
-                    Colors.deepOrange,
-                    'Above range (${record.referenceRange})',
-                    Icons.arrow_upward,
-                  ),
-                  HealthReferenceStatus.below => (
-                    Colors.blueGrey,
-                    'Below range (${record.referenceRange})',
-                    Icons.arrow_downward,
-                  ),
-                  HealthReferenceStatus.unspecified => (
-                    Colors.grey,
-                    '',
-                    Icons.help_outline,
-                  ),
-                };
-                return Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 6,
+                final demographicBaseline =
+                    DemographicReferenceCatalog.findReferenceRange(
+                      record,
+                      profile: widget.demographicProfile,
+                    );
+
+                final hasSourceRange =
+                    record.referenceRange != null &&
+                    record.referenceRange!.trim().isNotEmpty;
+                final sourceRange = hasSourceRange
+                    ? HealthReferenceRange.tryParse(record.referenceRange!)
+                    : null;
+                final sourceStatus = (sourceRange != null && numeric != null)
+                    ? sourceRange.evaluate(numeric)
+                    : HealthReferenceStatus.unspecified;
+
+                final baselineStatus =
+                    (demographicBaseline != null && numeric != null)
+                    ? demographicBaseline.evaluate(numeric)
+                    : HealthReferenceStatus.unspecified;
+
+                // Case 1: Source range is present and evaluated
+                if (sourceRange != null &&
+                    sourceStatus != HealthReferenceStatus.unspecified) {
+                  final (
+                    Color badgeColor,
+                    String statusText,
+                    IconData statusIcon,
+                  ) = switch (sourceStatus) {
+                    HealthReferenceStatus.within => (
+                      Colors.teal,
+                      'Within range (${record.referenceRange})',
+                      Icons.check_circle_outline,
                     ),
-                    decoration: BoxDecoration(
-                      color: badgeColor.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                        color: badgeColor.withValues(alpha: 0.3),
+                    HealthReferenceStatus.above => (
+                      Colors.deepOrange,
+                      'Above range (${record.referenceRange})',
+                      Icons.arrow_upward,
+                    ),
+                    HealthReferenceStatus.below => (
+                      Colors.blueGrey,
+                      'Below range (${record.referenceRange})',
+                      Icons.arrow_downward,
+                    ),
+                    HealthReferenceStatus.unspecified => (
+                      Colors.grey,
+                      '',
+                      Icons.help_outline,
+                    ),
+                  };
+
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: badgeColor.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: badgeColor.withValues(alpha: 0.3),
+                            ),
+                          ),
+                          child: Wrap(
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: 6,
+                            runSpacing: 2,
+                            children: [
+                              Icon(statusIcon, size: 14, color: badgeColor),
+                              Text(
+                                statusText,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: badgeColor,
+                                ),
+                              ),
+                              Text(
+                                '· Source-reported',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
-                    ),
-                    child: Wrap(
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: 6,
-                      runSpacing: 2,
-                      children: [
-                        Icon(statusIcon, size: 14, color: badgeColor),
-                        Text(
-                          statusText,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: badgeColor,
+                      if (demographicBaseline != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 8),
+                          child: Container(
+                            key: const ValueKey(
+                              'consensus-demographic-baseline-container',
+                            ),
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: theme.colorScheme.surfaceContainerLow,
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: theme.colorScheme.outlineVariant
+                                    .withValues(alpha: 0.5),
+                              ),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Icon(
+                                      Icons.balance_rounded,
+                                      size: 14,
+                                      color: theme.colorScheme.primary,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Expanded(
+                                      child: Text(
+                                        'Consensus Baseline: ${demographicBaseline.formatRange()}',
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w700,
+                                          color: theme.colorScheme.primary,
+                                        ),
+                                      ),
+                                    ),
+                                    Text(
+                                      demographicBaseline.standardSource,
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w600,
+                                        color:
+                                            theme.colorScheme.onSurfaceVariant,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  'Stratification: ${demographicBaseline.stratification}',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  DemographicReferenceCatalog
+                                      .clinicalDisclaimer,
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    fontStyle: FontStyle.italic,
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
-                        Text(
-                          '· Source-reported',
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: theme.colorScheme.onSurfaceVariant,
+                    ],
+                  );
+                }
+
+                // Case 2: Source range is missing or unparseable, but consensus demographic baseline exists
+                if (demographicBaseline != null &&
+                    baselineStatus != HealthReferenceStatus.unspecified) {
+                  final (
+                    Color badgeColor,
+                    String statusText,
+                    IconData statusIcon,
+                  ) = switch (baselineStatus) {
+                    HealthReferenceStatus.within => (
+                      Colors.teal,
+                      'Within consensus baseline (${demographicBaseline.formatRange()})',
+                      Icons.check_circle_outline,
+                    ),
+                    HealthReferenceStatus.above => (
+                      Colors.deepOrange,
+                      'Above consensus baseline (${demographicBaseline.formatRange()})',
+                      Icons.arrow_upward,
+                    ),
+                    HealthReferenceStatus.below => (
+                      Colors.blueGrey,
+                      'Below consensus baseline (${demographicBaseline.formatRange()})',
+                      Icons.arrow_downward,
+                    ),
+                    HealthReferenceStatus.unspecified => (
+                      Colors.grey,
+                      '',
+                      Icons.help_outline,
+                    ),
+                  };
+
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Container(
+                          key: const ValueKey(
+                            'demographic-baseline-status-badge',
+                          ),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: badgeColor.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: badgeColor.withValues(alpha: 0.3),
+                            ),
+                          ),
+                          child: Wrap(
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: 6,
+                            runSpacing: 2,
+                            children: [
+                              Icon(statusIcon, size: 14, color: badgeColor),
+                              Text(
+                                statusText,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: badgeColor,
+                                ),
+                              ),
+                              Text(
+                                '· ${demographicBaseline.standardSource} norm',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                      ],
-                    ),
-                  ),
-                );
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Container(
+                          key: const ValueKey(
+                            'demographic-baseline-fallback-banner',
+                          ),
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: theme.colorScheme.surfaceContainerLow,
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: theme.colorScheme.outlineVariant
+                                  .withValues(alpha: 0.5),
+                            ),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Icon(
+                                    Icons.info_outline,
+                                    size: 14,
+                                    color: theme.colorScheme.primary,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Expanded(
+                                    child: Text(
+                                      'No source reference range provided (${demographicBaseline.stratification})',
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w600,
+                                        color: theme.colorScheme.onSurface,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                DemographicReferenceCatalog.clinicalDisclaimer,
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontStyle: FontStyle.italic,
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+                }
+
+                return const SizedBox.shrink();
               },
             ),
             Builder(
@@ -681,6 +906,11 @@ class _RecordDetailsSheetState extends State<RecordDetailsSheet> {
               builder: (context) {
                 final loincConcept = LoincDictionary.lookup(record.code);
                 final numericVal = parseHealthRecordValue(record.value);
+                final demographicBaseline =
+                    DemographicReferenceCatalog.findReferenceRange(
+                      record,
+                      profile: widget.demographicProfile,
+                    );
                 final descriptiveUnit = numericVal != null
                     ? ClinicalUnitConverter.formatDualUnitEquivalent(
                         value: numericVal,
@@ -720,7 +950,9 @@ class _RecordDetailsSheetState extends State<RecordDetailsSheet> {
                   }
                 }
 
-                if (loincConcept == null && descriptiveUnit == null) {
+                if (loincConcept == null &&
+                    descriptiveUnit == null &&
+                    demographicBaseline == null) {
                   return const SizedBox.shrink();
                 }
 
@@ -748,6 +980,12 @@ class _RecordDetailsSheetState extends State<RecordDetailsSheet> {
                       DetailLine(
                         label: 'Reference range equivalent',
                         value: '$refRangeEquiv (calculated)',
+                      ),
+                    if (demographicBaseline != null)
+                      DetailLine(
+                        label: 'Consensus demographic baseline',
+                        value:
+                            '${demographicBaseline.formatRange()} (${demographicBaseline.stratification} · ${demographicBaseline.standardSource})',
                       ),
                   ],
                 );
