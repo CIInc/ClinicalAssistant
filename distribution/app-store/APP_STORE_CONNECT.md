@@ -181,9 +181,53 @@ Click on the **13" iPad Display** tab in the screenshots section and upload the 
   - Last Name: `Grassart`
   - Phone Number: `+13125761725`
   - Email: `officers@cidevelop.com`
-- **Notes for Reviewer**:
+- **Notes for Reviewer (Guideline 2.1 Response)**:
   ```text
-  No account or sign-in is required. Create a local vault, then open Sources and choose Load demonstration records to explore synthetic data. Health and provider connections are optional. The app is a personal record organizer; charts are descriptive and it does not provide diagnosis or treatment recommendations.
+  RESPONSE TO GUIDELINE 2.1 INFORMATION REQUEST:
+
+  1. DEMONSTRATION SCREEN RECORDING:
+  A physical iPhone screen recording showing app launch, navigation, demo data loading, trend charts, lab results, PDF export, and local data deletion is available at:
+  https://photos.google.com/share/AF1QipOVQm8_JsTiakmPVv-h7kJGrRmqWVrzgz_0ljeST27Xp_pBXpEs9jjUaEeZhIc39g/photo/AF1QipMFvAjBkE09QixDu9MQhpxnqqSgQkH7cyVwBzQv?key=czZpTC1QWVFURHFIQm5QQk10a25wQTZGV0lkdXFR
+
+  Notes on requested flows:
+  - Account Registration / Login: N/A. The app has no accounts, passwords, or login gates.
+  - Account Deletion / Data Wipe: Demonstrated in video. Users can cryptographically wipe all local records and keys under Sources -> "Delete all records".
+  - User-Generated Content: N/A. No public feeds or shared content; all data is strictly private on-device health data.
+  - Paid Content: N/A. The app is 100% free with no in-app purchases.
+
+  2. PURPOSE AND TARGET AUDIENCE:
+  - Purpose: A local-first, patient-controlled personal health record aggregator and export tool.
+  - Target Audience: Patients and individuals tracking health history, vitals, and lab results across different clinics and health systems.
+  - Problem Solved: Medical data is fragmented across provider portals and health platforms. Patients often lack a consolidated history during consultations.
+  - Value Provided: Consolidates records locally without remote cloud servers, displays neutral trend charts with reference ranges, and exports doctor-ready PDFs, HL7 FHIR R4 JSON bundles, and CSV files.
+
+  3. SETUP & FEATURE ACCESS INSTRUCTIONS:
+  - Credentials: None required (no account or login).
+  - Testing via Built-in Synthetic Demo Data:
+    1. Launch the app.
+    2. Tap the "Sources" tab.
+    3. Under "Synthetic Demonstration Data", tap "Load demonstration records". This populates synthetic lab panels (Lipids, Glucose, Creatinine), vitals (BP, HR), steps, and medications spanning recent months.
+    4. Explore tabs:
+       - Overview: View recent readings, out-of-range highlights, and specialty clinic cards.
+       - Trends: View longitudinal charts with source reference ranges and medication milestones.
+       - Records: Inspect detailed lab observations or tap "+" to add a manual measurement.
+       - Export: Generate and preview a Doctor-Visit Summary PDF, FHIR JSON Bundle, or CSV.
+       - Sources: Tap "Remove demo records" or "Delete all records" to wipe the local encrypted vault.
+    - Apple Health: In the Sources tab, tap "Connect Apple Health" to test HealthKit read permissions.
+
+  4. EXTERNAL SERVICES & PLATFORMS:
+  - Remote Cloud / Servers: None. Zero-cloud architecture; no user data leaves the device.
+  - AI Services: None. No AI models or automated diagnostic algorithms.
+  - Payments: None. No in-app purchases or payment processors.
+  - Authentication: None for the app. (Optional client-side SMART-on-FHIR OAuth 2.0 exists only if users connect their own provider portal).
+  - Native Frameworks: Apple HealthKit (read-only for user-approved metrics); Apple Keychain Services (stores local AES-GCM 256-bit database encryption key).
+
+  5. REGIONAL DIFFERENCES:
+  The app functions consistently across all geographic regions worldwide with no regional restrictions or differences.
+
+  6. REGULATED INDUSTRY & THIRD-PARTY MATERIALS:
+  - Medical Device Status: Informational health tracking tool only. Not a medical device (SaMD) under FDA/EU MDR regulations. It does not diagnose, treat, or provide clinical decision support. Prominent medical disclaimers are included in-app and in the Privacy Policy.
+  - Third-Party Materials: All demo records are synthetic. Public guideline links reference open-access publications (USPSTF, NICE, WHO) with full citations. Data structures adhere to open HL7 FHIR R4 standards.
   ```
 
 ---
