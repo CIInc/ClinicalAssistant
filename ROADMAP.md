@@ -131,6 +131,11 @@ Focus: Expanding beyond lab observations to encompass broader clinical history, 
   - [x] Ingest structured symptoms from Apple Health (`HKCategoryTypeIdentifier`) and Android Health Connect with recorded severity (Mild, Moderate, Severe).
   - [x] Add manual symptom logging for episodic cardiorespiratory, neurological, gastrointestinal, and pain events.
   - [x] Expose an opt-in timeline overlay on trend charts to correlate episodic symptoms chronologically alongside numeric vitals and medications while maintaining diagnostic neutrality.
+- [ ] **Chronic Symptom Flare & Episode Burden Heatmap** ([#189](https://github.com/CIInc/ClinicalAssistant/issues/189)):
+  - [ ] Episode logging modal capturing symptom onset, resolution duration, peak severity rating, functional disability level, and associated rescue medications.
+  - [ ] Monthly calendar heatmap view showing episodic frequency and severity gradations.
+  - [ ] Aggregated monthly burden summary metrics: Total Episode Days, Severe Days, Days with Activity Limitations, and abortive medication frequency.
+  - [ ] Formatted Symptom Flare & Functional Burden section in Doctor Visit consultation PDFs.
 - [x] **Medication Management & Interaction Safety** ([#77](https://github.com/Aymeric/ClinicalAssistant/issues/77)):
   - [x] **Offline Drug-Drug & Food-Drug Interaction Checker**:
     - [x] Bundled offline open pharmacology interaction dataset (open FDA / RxNorm / open DrugBank data).
@@ -143,6 +148,11 @@ Focus: Expanding beyond lab observations to encompass broader clinical history, 
   - [x] Actionable 'Taken' / 'Skipped' logging integrated with scheduled dose notifications and dose cards.
   - [x] Monthly visual adherence calendars and clinical Proportion of Days Covered (PDC) score computation (benchmark $\ge 80\%$).
   - [x] Adherence reporting incorporated into Doctor Visit consultation summaries.
+- [ ] **Offline Drug Recall, Safety Alert & Boxed Warning Index** ([#188](https://github.com/CIInc/ClinicalAssistant/issues/188)):
+  - [ ] Bundled offline openFDA recall and boxed warning dataset mapped to RxNorm / generic ingredients.
+  - [ ] Non-alarmist safety badge on affected medication cards in medication tracker and detail sheet.
+  - [ ] Informational detail view displaying alert date, recall classification, and standard advisory instructions ("Contact your dispensing pharmacy or prescribing clinician").
+  - [ ] Inclusion of active recall notices in Doctor Visit Preparation summary PDF agenda.
 - [x] **Standardized Terminology, Mapping & Deduplication** ([#78](https://github.com/Aymeric/ClinicalAssistant/issues/78)):
   - [x] **Cross-Provider Record Reconciliation**:
     - [x] Intelligently detects duplicate tests across multiple provider portals (e.g., same lipid panel reported by both hospital portal and lab service on the same date).
@@ -246,6 +256,11 @@ Focus: Purpose-built longitudinal visualizations for high-impact chronic conditi
   - [ ] Multi-series pairing selector to analyze lifestyle interactions (e.g., Steps vs. Resting Heart Rate, Weight vs. Blood Pressure).
   - [ ] Dual-axis chronological overlay and X-vs-Y scatter plot with linear trendlines.
   - [ ] Descriptive Pearson correlation coefficient ($r$) calculations accompanied by clinical non-causation disclosures.
+- [ ] **Biomarker Velocity & Rate-of-Change Calculator** ([#190](https://github.com/CIInc/ClinicalAssistant/issues/190)):
+  - [ ] Deterministic velocity calculation engine computing annualized linear slope ($\Delta\text{value}/\text{year}$) and acute rate of change ($\Delta\text{value}/\Delta\text{time}$) for longitudinal observations with $\ge 2$ readings.
+  - [ ] Visual velocity chip and slope indicator on `TrendChartPanel` and observation detail sheets for key analytes (Serum Creatinine, eGFR, PSA, Platelets, Ferritin, HbA1c).
+  - [ ] Informational comparison against published clinical reference velocity benchmarks (e.g., KDIGO CKD progression criteria) with explicit non-diagnostic framing.
+  - [ ] Exportable velocity summary tables in Doctor Visit Preparation PDFs.
 - [ ] **Pulmonary & Respiratory Health** ([#87](https://github.com/Aymeric/ClinicalAssistant/issues/87)):
   - [ ] Oxygen Saturation ($SpO_2$) daytime spot-checks vs. nocturnal nadir tracking.
   - [ ] Peak Expiratory Flow (PEF) and $FEV_1$ tracking for asthma and COPD patients.
