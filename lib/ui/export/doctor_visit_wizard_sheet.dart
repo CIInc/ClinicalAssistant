@@ -38,6 +38,7 @@ class _DoctorVisitWizardSheetState extends State<DoctorVisitWizardSheet> {
   final Map<String, String> _medicationNotes = <String, String>{};
   final List<String> _agendaItems = <String>[];
   final Map<String, TextEditingController> _medControllers = {};
+  bool _includeImmunizationForecast = true;
 
   late List<HealthRecord> _vitals;
   late List<HealthRecord> _labs;
@@ -153,6 +154,7 @@ class _DoctorVisitWizardSheetState extends State<DoctorVisitWizardSheet> {
       selectedRecordIds: _selectedRecordIds,
       medicationNotes: _medicationNotes,
       agendaItems: _agendaItems,
+      includeImmunizationForecast: _includeImmunizationForecast,
     );
 
     Navigator.of(context).pop();
@@ -920,6 +922,23 @@ class _DoctorVisitWizardSheetState extends State<DoctorVisitWizardSheet> {
             const SizedBox(height: 6),
           ],
         ],
+        const SizedBox(height: 16),
+        SwitchListTile(
+          key: const ValueKey('wizard-include-immunization-forecast-toggle'),
+          value: _includeImmunizationForecast,
+          onChanged: (val) =>
+              setState(() => _includeImmunizationForecast = val),
+          title: const Text('Include Immunization & Booster Checklist'),
+          subtitle: const Text(
+            'Appends CDC ACIP adult vaccine forecast and recommended booster schedules to your visit agenda.',
+          ),
+          secondary: const Icon(Icons.vaccines_outlined),
+          dense: true,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+            side: BorderSide(color: colors.outlineVariant),
+          ),
+        ),
       ],
     );
   }

@@ -176,10 +176,10 @@ Focus: Expanding beyond lab observations to encompass broader clinical history, 
 - [ ] **Multi-Modal Hands-Free Input** ([#80](https://github.com/Aymeric/ClinicalAssistant/issues/80)):
   - [ ] **Offline Voice Logging**:
     - On-device speech recognition (Apple Speech framework / Android On-Device Speech Recognizer) for voice logging vitals: *"Blood pressure 128 over 82, pulse 70"* parsed into structured paired records.
-- [ ] **Preventive Immunization Forecast & Booster Schedule** ([#162](https://github.com/Aymeric/ClinicalAssistant/issues/162)):
-  - [ ] On-device vaccine schedule evaluation matching CDC / ACIP adult immunization intervals.
-  - [ ] Due-date and overdue status badges (Up to date, Due soon, Overdue, Recommended by age) on immunization records.
-  - [ ] Option to attach an immunization forecast checklist to Doctor Visit Preparation summaries.
+- [x] **Preventive Immunization Forecast & Booster Schedule** ([#162](https://github.com/Aymeric/ClinicalAssistant/issues/162)):
+  - [x] On-device vaccine schedule evaluation matching CDC / ACIP adult immunization intervals.
+  - [x] Due-date and overdue status badges (Up to date, Due soon, Overdue, Recommended by age) on immunization records.
+  - [x] Option to attach an immunization forecast checklist to Doctor Visit Preparation summaries.
 - [ ] **Personal Clinical Journal & Post-Encounter Action Tracker** ([#163](https://github.com/Aymeric/ClinicalAssistant/issues/163)):
   - [ ] Chronological clinical journal for capturing doctor instructions, encounter notes, and recovery diaries.
   - [ ] Follow-up task checklist with completion checkboxes and local device reminder notifications.

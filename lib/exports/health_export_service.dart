@@ -15,6 +15,7 @@ import '../models/manual_medication_details.dart';
 import '../models/medication_adherence_log.dart';
 import '../models/prom_details.dart';
 import '../safety/critical_safety_evaluator.dart';
+import '../terminology/immunization_forecast_engine.dart';
 import '../trends/health_trend.dart';
 
 class HealthExportService {
@@ -362,6 +363,7 @@ class HealthExportService {
     bool includeConditions = true,
     bool includeAllergies = true,
     bool includeQuestions = true,
+    bool? includeImmunizationForecast,
     DoctorVisitPreparationConfig? config,
   }) async {
     final pdf = pw.Document();
@@ -378,6 +380,9 @@ class HealthExportService {
     final effectiveIncludeAllergies =
         config?.includeAllergies ?? includeAllergies;
     final effectiveIncludeQuestions = includeQuestions;
+    final effectiveIncludeImmunizationForecast =
+        config?.includeImmunizationForecast ??
+        (includeImmunizationForecast ?? true);
 
     var candidateRecords = records;
     if (config != null && config.selectedRecordIds.isNotEmpty) {
@@ -1054,6 +1059,82 @@ class HealthExportService {
       );
     }
 
+    // Helper to render immunization and booster schedule table (CDC ACIP guidelines)
+    pw.Widget buildImmunizationForecastSection() {
+      if (!effectiveIncludeImmunizationForecast) return pw.SizedBox();
+
+      final forecasts = ImmunizationForecastEngine.evaluate(records: records);
+      if (forecasts.isEmpty) return pw.SizedBox();
+
+      return pw.Column(
+        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        children: [
+          pw.Text(
+            'Preventive Immunization & Booster Checklist (CDC ACIP Guidelines)',
+            style: pw.TextStyle(
+              fontSize: 12,
+              fontWeight: pw.FontWeight.bold,
+              color: specialtyHeaderColor,
+            ),
+          ),
+          pw.SizedBox(height: 6),
+          pw.TableHelper.fromTextArray(
+            headers: const [
+              'Vaccine Series',
+              'Status',
+              'Last Dose',
+              'Doses',
+              'Next Window / Guideline',
+            ],
+            data: forecasts.map((f) {
+              final lastDose = f.lastDoseDate != null
+                  ? _formatDate(f.lastDoseDate!)
+                  : 'None recorded';
+              final nextWindow = f.nextDueDate != null
+                  ? 'Due: ${_formatDate(f.nextDueDate!)}\n${f.intervalRuleDescription.replaceAll('–', '-')}'
+                  : f.intervalRuleDescription.replaceAll('–', '-');
+              return [
+                f.seriesName,
+                f.status.label,
+                lastDose,
+                '${f.doseCount}',
+                nextWindow,
+              ];
+            }).toList(),
+            headerStyle: pw.TextStyle(
+              fontWeight: pw.FontWeight.bold,
+              color: PdfColors.white,
+              fontSize: 8,
+            ),
+            headerDecoration: const pw.BoxDecoration(
+              color: PdfColor.fromInt(0xFF00838F),
+            ),
+            cellStyle: const pw.TextStyle(fontSize: 8),
+            cellPadding: const pw.EdgeInsets.symmetric(
+              horizontal: 5,
+              vertical: 4,
+            ),
+            border: pw.TableBorder(
+              horizontalInside: pw.BorderSide(
+                color: PdfColor.fromHex('#E0E0E0'),
+                width: 0.5,
+              ),
+            ),
+          ),
+          pw.SizedBox(height: 4),
+          pw.Text(
+            ImmunizationForecastEngine.clinicalDisclaimer,
+            style: const pw.TextStyle(
+              fontSize: 7,
+              fontStyle: pw.FontStyle.italic,
+              color: PdfColors.grey700,
+            ),
+          ),
+          pw.SizedBox(height: 14),
+        ],
+      );
+    }
+
     // Helper to render patient discussion topics / agenda
     pw.Widget buildQuestionsSection() {
       final combinedAgenda = <String>[
@@ -1386,6 +1467,8 @@ class HealthExportService {
               buildAllergiesTable(),
             if (procedures.isNotEmpty) buildProceduresTable(),
             if (coverages.isNotEmpty) buildCoverageTable(),
+            if (effectiveIncludeImmunizationForecast)
+              buildImmunizationForecastSection(),
             if (effectiveIncludeQuestions) buildQuestionsSection(),
           ] else if (effectiveSpecialty ==
               DoctorVisitSpecialty.endocrinology) ...[
@@ -1407,6 +1490,8 @@ class HealthExportService {
               buildAllergiesTable(),
             if (procedures.isNotEmpty) buildProceduresTable(),
             if (coverages.isNotEmpty) buildCoverageTable(),
+            if (effectiveIncludeImmunizationForecast)
+              buildImmunizationForecastSection(),
             if (effectiveIncludeQuestions) buildQuestionsSection(),
           ] else ...[
             // Annual Wellness / General Template
@@ -1424,6 +1509,8 @@ class HealthExportService {
               buildAllergiesTable(),
             if (procedures.isNotEmpty) buildProceduresTable(),
             if (coverages.isNotEmpty) buildCoverageTable(),
+            if (effectiveIncludeImmunizationForecast)
+              buildImmunizationForecastSection(),
             if (effectiveIncludeQuestions) buildQuestionsSection(),
           ],
         ],
@@ -1443,6 +1530,7 @@ class HealthExportService {
     bool includeConditions = true,
     bool includeAllergies = true,
     bool includeQuestions = true,
+    bool? includeImmunizationForecast,
     DoctorVisitPreparationConfig? config,
   }) async {
     final pdf = await buildDoctorVisitSummaryPdfDocument(
@@ -1455,6 +1543,7 @@ class HealthExportService {
       includeConditions: includeConditions,
       includeAllergies: includeAllergies,
       includeQuestions: includeQuestions,
+      includeImmunizationForecast: includeImmunizationForecast,
       config: config,
     );
     final directory = await getTemporaryDirectory();

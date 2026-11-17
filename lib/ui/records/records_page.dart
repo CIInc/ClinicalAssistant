@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../../models/clinical_panel.dart';
+import '../../models/demographic_profile.dart';
 import '../../models/doctor_visit_preparation.dart';
 import '../../models/health_record.dart';
 import '../../terminology/cross_provider_reconciler.dart';
+import '../../terminology/immunization_forecast_engine.dart';
 import '../../trends/health_trend.dart';
 import '../shared/record_widgets.dart';
 import 'record_details_sheet.dart';
@@ -30,6 +32,7 @@ class RecordsPage extends StatefulWidget {
     this.onRecordTap,
     this.onRefresh,
     this.onLogRecord,
+    this.demographicProfile,
   });
 
   final List<HealthRecord> records;
@@ -40,6 +43,7 @@ class RecordsPage extends StatefulWidget {
   final ValueChanged<HealthRecord>? onRecordTap;
   final Future<void> Function()? onRefresh;
   final VoidCallback? onLogRecord;
+  final DemographicProfile? demographicProfile;
 
   @override
   State<RecordsPage> createState() => RecordsPageState();
@@ -517,6 +521,18 @@ class RecordsPageState extends State<RecordsPage> {
             ),
           ),
         ),
+        if (_filter == RecordCategory.immunization)
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(22, 0, 22, 16),
+              child: _ImmunizationScheduleOverviewCard(
+                forecasts: ImmunizationForecastEngine.evaluate(
+                  records: widget.records,
+                  demographicProfile: widget.demographicProfile,
+                ),
+              ),
+            ),
+          ),
         if (filtered.isEmpty)
           SliverToBoxAdapter(
             child: Padding(
@@ -774,6 +790,8 @@ class RecordsPageState extends State<RecordsPage> {
         record: record,
         isNumeric: isNumeric,
         reconciledGroup: reconciledGroup,
+        demographicProfile: widget.demographicProfile,
+        allRecords: widget.records,
         onViewInTrends: isNumeric && widget.onViewInTrends != null
             ? () {
                 Navigator.pop(sheetContext);
@@ -905,6 +923,268 @@ class DateSectionHeader extends StatelessWidget {
             child: Divider(
               color: colors.outlineVariant.withValues(alpha: 0.4),
               thickness: 1,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ImmunizationScheduleOverviewCard extends StatefulWidget {
+  const _ImmunizationScheduleOverviewCard({required this.forecasts});
+
+  final List<ImmunizationForecastEntry> forecasts;
+
+  @override
+  State<_ImmunizationScheduleOverviewCard> createState() =>
+      _ImmunizationScheduleOverviewCardState();
+}
+
+class _ImmunizationScheduleOverviewCardState
+    extends State<_ImmunizationScheduleOverviewCard> {
+  bool _isExpanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final forecasts = widget.forecasts;
+
+    final upToDateCount = forecasts
+        .where(
+          (f) =>
+              f.status == ImmunizationForecastStatus.upToDate ||
+              f.status == ImmunizationForecastStatus.completed,
+        )
+        .length;
+    final dueSoonCount = forecasts
+        .where((f) => f.status == ImmunizationForecastStatus.dueSoon)
+        .length;
+    final overdueCount = forecasts
+        .where((f) => f.status == ImmunizationForecastStatus.overdue)
+        .length;
+    final recommendedByAgeCount = forecasts
+        .where((f) => f.status == ImmunizationForecastStatus.recommendedByAge)
+        .length;
+
+    return Container(
+      key: const ValueKey('immunization-schedule-overview-card'),
+      decoration: BoxDecoration(
+        color: colors.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: colors.outlineVariant.withValues(alpha: 0.6)),
+      ),
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: Colors.cyan.withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(
+                  Icons.vaccines_outlined,
+                  color: Colors.cyan,
+                  size: 20,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'CDC Adult Immunization Schedule',
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    Text(
+                      'ACIP evidence-informed booster guidance',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              TextButton.icon(
+                key: const ValueKey('immunization-overview-toggle-btn'),
+                onPressed: () => setState(() => _isExpanded = !_isExpanded),
+                icon: Icon(
+                  _isExpanded ? Icons.expand_less : Icons.expand_more,
+                  size: 18,
+                ),
+                label: Text(_isExpanded ? 'Hide' : 'View'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          // Quick status counts
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              _StatusCountBadge(
+                label: 'Up to date',
+                count: upToDateCount,
+                color: Colors.teal,
+                icon: Icons.check_circle_outline,
+              ),
+              if (dueSoonCount > 0)
+                _StatusCountBadge(
+                  label: 'Due soon',
+                  count: dueSoonCount,
+                  color: Colors.amber.shade800,
+                  icon: Icons.access_time_outlined,
+                ),
+              if (overdueCount > 0)
+                _StatusCountBadge(
+                  label: 'Overdue',
+                  count: overdueCount,
+                  color: Colors.deepOrange,
+                  icon: Icons.warning_amber_rounded,
+                ),
+              if (recommendedByAgeCount > 0)
+                _StatusCountBadge(
+                  label: 'Recommended by age',
+                  count: recommendedByAgeCount,
+                  color: Colors.indigo,
+                  icon: Icons.elderly_outlined,
+                ),
+            ],
+          ),
+          if (_isExpanded) ...[
+            const SizedBox(height: 14),
+            const Divider(),
+            const SizedBox(height: 8),
+            for (final entry in forecasts) ...[
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Icon(
+                        entry.series.icon,
+                        size: 18,
+                        color: colors.primary,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  entry.seriesName,
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: entry.status.getColors(colors).$2,
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: Text(
+                                  entry.status.label,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.bold,
+                                    color: entry.status.getColors(colors).$1,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            entry.intervalRuleDescription,
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: colors.onSurfaceVariant,
+                            ),
+                          ),
+                          if (entry.lastDoseDate != null)
+                            Text(
+                              'Last recorded: ${entry.lastDoseDate!.month}/${entry.lastDoseDate!.day}/${entry.lastDoseDate!.year} (${entry.doseCount} dose(s))',
+                              style: TextStyle(
+                                fontSize: 10,
+                                color: colors.onSurfaceVariant,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ],
+          const SizedBox(height: 10),
+          Text(
+            ImmunizationForecastEngine.clinicalDisclaimer,
+            style: TextStyle(
+              fontSize: 10,
+              fontStyle: FontStyle.italic,
+              color: colors.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StatusCountBadge extends StatelessWidget {
+  const _StatusCountBadge({
+    required this.label,
+    required this.count,
+    required this.color,
+    required this.icon,
+  });
+
+  final String label;
+  final int count;
+  final Color color;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: color.withValues(alpha: 0.3)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 13, color: color),
+          const SizedBox(width: 4),
+          Text(
+            '$label: $count',
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: color,
             ),
           ),
         ],

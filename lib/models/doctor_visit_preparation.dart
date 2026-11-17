@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../terminology/immunization_forecast_engine.dart';
 import '../trends/health_trend.dart';
 import 'clinical_panel.dart';
 import 'health_record.dart';
@@ -374,6 +375,7 @@ class DoctorVisitPreparationConfig {
     this.includeMedications = true,
     this.includeConditions = true,
     this.includeAllergies = true,
+    this.includeImmunizationForecast = true,
   }) : visitDate = visitDate ?? DateTime.now(),
        selectedRecordIds = selectedRecordIds ?? <String>{},
        medicationNotes = medicationNotes ?? <String, String>{},
@@ -392,6 +394,7 @@ class DoctorVisitPreparationConfig {
   final bool includeMedications;
   final bool includeConditions;
   final bool includeAllergies;
+  final bool includeImmunizationForecast;
 
   /// Creates a copy of this configuration with updated fields.
   DoctorVisitPreparationConfig copyWith({
@@ -408,6 +411,7 @@ class DoctorVisitPreparationConfig {
     bool? includeMedications,
     bool? includeConditions,
     bool? includeAllergies,
+    bool? includeImmunizationForecast,
   }) {
     return DoctorVisitPreparationConfig(
       specialty: specialty ?? this.specialty,
@@ -429,6 +433,8 @@ class DoctorVisitPreparationConfig {
       includeMedications: includeMedications ?? this.includeMedications,
       includeConditions: includeConditions ?? this.includeConditions,
       includeAllergies: includeAllergies ?? this.includeAllergies,
+      includeImmunizationForecast:
+          includeImmunizationForecast ?? this.includeImmunizationForecast,
     );
   }
 
@@ -550,6 +556,28 @@ class DoctorVisitPreparationConfig {
             );
           }
         }
+      }
+    }
+
+    // 4. Immunization booster discussion suggestions (CDC ACIP guidelines)
+    final immunizations = records
+        .where((r) => r.category == RecordCategory.immunization)
+        .toList();
+    if (immunizations.isNotEmpty ||
+        specialty == DoctorVisitSpecialty.annualWellness) {
+      final forecasts = ImmunizationForecastEngine.evaluate(records: records);
+      final dueOrOverdue = forecasts
+          .where(
+            (f) =>
+                f.status == ImmunizationForecastStatus.overdue ||
+                f.status == ImmunizationForecastStatus.dueSoon,
+          )
+          .toList();
+      for (final f in dueOrOverdue) {
+        addSuggestion(
+          'immunization_${f.series.name}',
+          'Discuss ${f.seriesName} (${f.status.label.toLowerCase()} per CDC ACIP guidance).',
+        );
       }
     }
 

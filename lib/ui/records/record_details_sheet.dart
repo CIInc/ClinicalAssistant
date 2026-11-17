@@ -16,6 +16,7 @@ import '../../safety/critical_safety_evaluator.dart';
 import '../../terminology/clinical_unit_converter.dart';
 import '../../terminology/cross_provider_reconciler.dart';
 import '../../terminology/demographic_reference_catalog.dart';
+import '../../terminology/immunization_forecast_engine.dart';
 import '../../terminology/loinc_dictionary.dart';
 import '../../trends/health_trend.dart';
 import '../shared/record_widgets.dart';
@@ -35,6 +36,7 @@ class RecordDetailsSheet extends StatefulWidget {
     this.restingHeartRateCriticalLow,
     this.reconciledGroup,
     this.demographicProfile,
+    this.allRecords,
   });
 
   final HealthRecord record;
@@ -49,6 +51,7 @@ class RecordDetailsSheet extends StatefulWidget {
   final double? restingHeartRateCriticalLow;
   final ReconciledRecordGroup? reconciledGroup;
   final DemographicProfile? demographicProfile;
+  final List<HealthRecord>? allRecords;
 
   @override
   State<RecordDetailsSheet> createState() => _RecordDetailsSheetState();
@@ -737,6 +740,118 @@ class _RecordDetailsSheetState extends State<RecordDetailsSheet> {
                 );
               },
             ),
+            if (record.category == RecordCategory.immunization)
+              Builder(
+                builder: (context) {
+                  final forecast =
+                      ImmunizationForecastEngine.evaluateSingleRecord(
+                        record,
+                        allRecords: widget.allRecords,
+                        demographicProfile: widget.demographicProfile,
+                      );
+                  if (forecast == null) return const SizedBox.shrink();
+
+                  final (statusFg, statusBg) = forecast.status.getColors(
+                    colors,
+                  );
+
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 10),
+                    child: Container(
+                      key: const ValueKey(
+                        'record-immunization-forecast-banner',
+                      ),
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: statusBg,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: statusFg.withValues(alpha: 0.35),
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Icon(
+                                forecast.status.icon,
+                                color: statusFg,
+                                size: 20,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  '${forecast.seriesName} · ${forecast.status.label}',
+                                  style: TextStyle(
+                                    color: statusFg,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 14,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            forecast.clinicalRationale,
+                            style: TextStyle(
+                              color: statusFg,
+                              fontSize: 13,
+                              height: 1.35,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Padding(
+                                padding: const EdgeInsets.only(top: 2),
+                                child: Icon(
+                                  Icons.rule_outlined,
+                                  size: 14,
+                                  color: statusFg.withValues(alpha: 0.8),
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Text(
+                                  forecast.intervalRuleDescription,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: statusFg.withValues(alpha: 0.9),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          if (forecast.nextDueDate != null) ...[
+                            const SizedBox(height: 4),
+                            Text(
+                              'Next recommended window: ${forecast.nextDueDate!.month}/${forecast.nextDueDate!.day}/${forecast.nextDueDate!.year}',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w500,
+                                color: statusFg.withValues(alpha: 0.85),
+                              ),
+                            ),
+                          ],
+                          const SizedBox(height: 8),
+                          Text(
+                            ImmunizationForecastEngine.clinicalDisclaimer,
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontStyle: FontStyle.italic,
+                              color: colors.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
             const SizedBox(height: 16),
             if (widget.onViewInTrends != null)
               Padding(
