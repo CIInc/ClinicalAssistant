@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../safety/drug_safety_advisory_database.dart';
 import '../terminology/immunization_forecast_engine.dart';
 import '../trends/health_trend.dart';
 import 'clinical_panel.dart';
@@ -376,6 +377,7 @@ class DoctorVisitPreparationConfig {
     this.includeConditions = true,
     this.includeAllergies = true,
     this.includeImmunizationForecast = true,
+    this.includeDrugSafetyAdvisories = true,
   }) : visitDate = visitDate ?? DateTime.now(),
        selectedRecordIds = selectedRecordIds ?? <String>{},
        medicationNotes = medicationNotes ?? <String, String>{},
@@ -395,6 +397,7 @@ class DoctorVisitPreparationConfig {
   final bool includeConditions;
   final bool includeAllergies;
   final bool includeImmunizationForecast;
+  final bool includeDrugSafetyAdvisories;
 
   /// Creates a copy of this configuration with updated fields.
   DoctorVisitPreparationConfig copyWith({
@@ -412,6 +415,7 @@ class DoctorVisitPreparationConfig {
     bool? includeConditions,
     bool? includeAllergies,
     bool? includeImmunizationForecast,
+    bool? includeDrugSafetyAdvisories,
   }) {
     return DoctorVisitPreparationConfig(
       specialty: specialty ?? this.specialty,
@@ -435,6 +439,8 @@ class DoctorVisitPreparationConfig {
       includeAllergies: includeAllergies ?? this.includeAllergies,
       includeImmunizationForecast:
           includeImmunizationForecast ?? this.includeImmunizationForecast,
+      includeDrugSafetyAdvisories:
+          includeDrugSafetyAdvisories ?? this.includeDrugSafetyAdvisories,
     );
   }
 
@@ -579,6 +585,15 @@ class DoctorVisitPreparationConfig {
           'Discuss ${f.seriesName} (${f.status.label.toLowerCase()} per CDC ACIP guidance).',
         );
       }
+    }
+
+    // 5. FDA Drug Safety Advisories, Recalls & Boxed Warnings
+    final safetyAlerts = DrugSafetyAdvisoryDatabase.evaluate(records);
+    for (final alert in safetyAlerts) {
+      addSuggestion(
+        'drug_safety_${alert.record.name}_${alert.advisory.id}',
+        'Discuss ${alert.record.name} ${alert.advisory.type.label} (${alert.advisory.title}).',
+      );
     }
 
     return suggestions;

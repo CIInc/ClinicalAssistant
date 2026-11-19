@@ -148,11 +148,11 @@ Focus: Expanding beyond lab observations to encompass broader clinical history, 
   - [x] Actionable 'Taken' / 'Skipped' logging integrated with scheduled dose notifications and dose cards.
   - [x] Monthly visual adherence calendars and clinical Proportion of Days Covered (PDC) score computation (benchmark $\ge 80\%$).
   - [x] Adherence reporting incorporated into Doctor Visit consultation summaries.
-- [ ] **Offline Drug Recall, Safety Alert & Boxed Warning Index** ([#188](https://github.com/CIInc/ClinicalAssistant/issues/188)):
-  - [ ] Bundled offline openFDA recall and boxed warning dataset mapped to RxNorm / generic ingredients.
-  - [ ] Non-alarmist safety badge on affected medication cards in medication tracker and detail sheet.
-  - [ ] Informational detail view displaying alert date, recall classification, and standard advisory instructions ("Contact your dispensing pharmacy or prescribing clinician").
-  - [ ] Inclusion of active recall notices in Doctor Visit Preparation summary PDF agenda.
+- [x] **Offline Drug Recall, Safety Alert & Boxed Warning Index** ([#188](https://github.com/CIInc/ClinicalAssistant/issues/188)):
+  - [x] Bundled offline openFDA recall and boxed warning dataset mapped to RxNorm / generic ingredients.
+  - [x] Non-alarmist safety badge on affected medication cards in medication tracker and detail sheet.
+  - [x] Informational detail view displaying alert date, recall classification, and standard advisory instructions ("Contact your dispensing pharmacy or prescribing clinician").
+  - [x] Inclusion of active recall notices in Doctor Visit Preparation summary PDF agenda.
 - [x] **Standardized Terminology, Mapping & Deduplication** ([#78](https://github.com/Aymeric/ClinicalAssistant/issues/78)):
   - [x] **Cross-Provider Record Reconciliation**:
     - [x] Intelligently detects duplicate tests across multiple provider portals (e.g., same lipid panel reported by both hospital portal and lab service on the same date).

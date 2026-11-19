@@ -13,6 +13,7 @@ import '../../models/health_record.dart';
 import '../../models/manual_medication_details.dart';
 import '../../models/procedure_details.dart';
 import '../../safety/critical_safety_evaluator.dart';
+import '../../safety/drug_safety_advisory_database.dart';
 import '../../terminology/clinical_unit_converter.dart';
 import '../../terminology/cross_provider_reconciler.dart';
 import '../../terminology/demographic_reference_catalog.dart';
@@ -849,6 +850,110 @@ class _RecordDetailsSheetState extends State<RecordDetailsSheet> {
                         ],
                       ),
                     ),
+                  );
+                },
+              ),
+            if (record.category == RecordCategory.medication)
+              Builder(
+                builder: (context) {
+                  final advisories = DrugSafetyAdvisoryDatabase.matchAdvisories(
+                    record,
+                  );
+                  if (advisories.isEmpty) return const SizedBox.shrink();
+
+                  return Column(
+                    children: advisories.map((advisory) {
+                      final (fg, bg) = advisory.getColors(colors);
+
+                      return Padding(
+                        padding: const EdgeInsets.only(top: 10),
+                        child: Container(
+                          key: ValueKey(
+                            'record-drug-safety-advisory-banner-${advisory.id}',
+                          ),
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: bg,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: fg.withValues(alpha: 0.35),
+                            ),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Icon(advisory.type.icon, color: fg, size: 20),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      advisory.type ==
+                                              DrugSafetyAdvisoryType.fdaRecall
+                                          ? '${advisory.recallClass.label}: ${advisory.title}'
+                                          : '${advisory.type.label}: ${advisory.title}',
+                                      style: TextStyle(
+                                        color: fg,
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 13,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                advisory.summary,
+                                style: TextStyle(
+                                  color: fg,
+                                  fontSize: 12,
+                                  height: 1.35,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Container(
+                                padding: const EdgeInsets.all(8),
+                                decoration: BoxDecoration(
+                                  color: colors.surfaceContainerHighest
+                                      .withValues(alpha: 0.5),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Icon(
+                                      Icons.health_and_safety_outlined,
+                                      size: 14,
+                                      color: colors.primary,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Expanded(
+                                      child: Text(
+                                        advisory.advisoryInstructions,
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          fontStyle: FontStyle.italic,
+                                          color: colors.onSurface,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                DrugSafetyAdvisoryDatabase.clinicalDisclaimer,
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontStyle: FontStyle.italic,
+                                  color: colors.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    }).toList(),
                   );
                 },
               ),

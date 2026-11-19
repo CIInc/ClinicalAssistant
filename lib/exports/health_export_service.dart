@@ -15,6 +15,7 @@ import '../models/manual_medication_details.dart';
 import '../models/medication_adherence_log.dart';
 import '../models/prom_details.dart';
 import '../safety/critical_safety_evaluator.dart';
+import '../safety/drug_safety_advisory_database.dart';
 import '../terminology/immunization_forecast_engine.dart';
 import '../trends/health_trend.dart';
 
@@ -364,6 +365,7 @@ class HealthExportService {
     bool includeAllergies = true,
     bool includeQuestions = true,
     bool? includeImmunizationForecast,
+    bool? includeDrugSafetyAdvisories,
     DoctorVisitPreparationConfig? config,
   }) async {
     final pdf = pw.Document();
@@ -383,6 +385,9 @@ class HealthExportService {
     final effectiveIncludeImmunizationForecast =
         config?.includeImmunizationForecast ??
         (includeImmunizationForecast ?? true);
+    final effectiveIncludeDrugSafetyAdvisories =
+        config?.includeDrugSafetyAdvisories ??
+        (includeDrugSafetyAdvisories ?? true);
 
     var candidateRecords = records;
     if (config != null && config.selectedRecordIds.isNotEmpty) {
@@ -1135,6 +1140,76 @@ class HealthExportService {
       );
     }
 
+    // Helper to render medication safety notices & FDA boxed warnings table
+    pw.Widget buildDrugSafetyAdvisoriesSection() {
+      if (!effectiveIncludeDrugSafetyAdvisories) return pw.SizedBox();
+
+      final safetyAlerts = DrugSafetyAdvisoryDatabase.evaluate(medications);
+      if (safetyAlerts.isEmpty) return pw.SizedBox();
+
+      return pw.Column(
+        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        children: [
+          pw.Text(
+            'Medication Safety Notices & FDA Boxed Warnings (${safetyAlerts.length})',
+            style: pw.TextStyle(
+              fontSize: 12,
+              fontWeight: pw.FontWeight.bold,
+              color: specialtyHeaderColor,
+            ),
+          ),
+          pw.SizedBox(height: 6),
+          pw.TableHelper.fromTextArray(
+            headers: const [
+              'Medication',
+              'Advisory Type',
+              'Notice / Classification',
+              'Patient Guidance & Advisory Instructions',
+            ],
+            data: safetyAlerts.map((alert) {
+              final typeLabel = alert.advisory.type.label;
+              final classNotice =
+                  alert.advisory.type == DrugSafetyAdvisoryType.fdaRecall
+                  ? '${alert.advisory.recallClass.label}\n${alert.advisory.title.replaceAll('–', '-')}'
+                  : alert.advisory.title.replaceAll('–', '-');
+              final instructions = alert.advisory.advisoryInstructions
+                  .replaceAll('–', '-');
+              return [alert.record.name, typeLabel, classNotice, instructions];
+            }).toList(),
+            headerStyle: pw.TextStyle(
+              fontWeight: pw.FontWeight.bold,
+              color: PdfColors.white,
+              fontSize: 8,
+            ),
+            headerDecoration: const pw.BoxDecoration(
+              color: PdfColor.fromInt(0xFFB71C1C),
+            ),
+            cellStyle: const pw.TextStyle(fontSize: 8),
+            cellPadding: const pw.EdgeInsets.symmetric(
+              horizontal: 5,
+              vertical: 4,
+            ),
+            border: pw.TableBorder(
+              horizontalInside: pw.BorderSide(
+                color: PdfColor.fromHex('#E0E0E0'),
+                width: 0.5,
+              ),
+            ),
+          ),
+          pw.SizedBox(height: 4),
+          pw.Text(
+            DrugSafetyAdvisoryDatabase.clinicalDisclaimer.replaceAll('–', '-'),
+            style: const pw.TextStyle(
+              fontSize: 7,
+              fontStyle: pw.FontStyle.italic,
+              color: PdfColors.grey700,
+            ),
+          ),
+          pw.SizedBox(height: 14),
+        ],
+      );
+    }
+
     // Helper to render patient discussion topics / agenda
     pw.Widget buildQuestionsSection() {
       final combinedAgenda = <String>[
@@ -1467,6 +1542,8 @@ class HealthExportService {
               buildAllergiesTable(),
             if (procedures.isNotEmpty) buildProceduresTable(),
             if (coverages.isNotEmpty) buildCoverageTable(),
+            if (effectiveIncludeDrugSafetyAdvisories)
+              buildDrugSafetyAdvisoriesSection(),
             if (effectiveIncludeImmunizationForecast)
               buildImmunizationForecastSection(),
             if (effectiveIncludeQuestions) buildQuestionsSection(),
@@ -1490,6 +1567,8 @@ class HealthExportService {
               buildAllergiesTable(),
             if (procedures.isNotEmpty) buildProceduresTable(),
             if (coverages.isNotEmpty) buildCoverageTable(),
+            if (effectiveIncludeDrugSafetyAdvisories)
+              buildDrugSafetyAdvisoriesSection(),
             if (effectiveIncludeImmunizationForecast)
               buildImmunizationForecastSection(),
             if (effectiveIncludeQuestions) buildQuestionsSection(),
@@ -1509,6 +1588,8 @@ class HealthExportService {
               buildAllergiesTable(),
             if (procedures.isNotEmpty) buildProceduresTable(),
             if (coverages.isNotEmpty) buildCoverageTable(),
+            if (effectiveIncludeDrugSafetyAdvisories)
+              buildDrugSafetyAdvisoriesSection(),
             if (effectiveIncludeImmunizationForecast)
               buildImmunizationForecastSection(),
             if (effectiveIncludeQuestions) buildQuestionsSection(),
@@ -1531,6 +1612,7 @@ class HealthExportService {
     bool includeAllergies = true,
     bool includeQuestions = true,
     bool? includeImmunizationForecast,
+    bool? includeDrugSafetyAdvisories,
     DoctorVisitPreparationConfig? config,
   }) async {
     final pdf = await buildDoctorVisitSummaryPdfDocument(
@@ -1544,6 +1626,7 @@ class HealthExportService {
       includeAllergies: includeAllergies,
       includeQuestions: includeQuestions,
       includeImmunizationForecast: includeImmunizationForecast,
+      includeDrugSafetyAdvisories: includeDrugSafetyAdvisories,
       config: config,
     );
     final directory = await getTemporaryDirectory();

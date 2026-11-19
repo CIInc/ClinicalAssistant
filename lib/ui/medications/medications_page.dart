@@ -8,6 +8,7 @@ import '../../models/medication_reminder.dart';
 import '../../notifications/medication_reminder_service.dart';
 import '../../records/manual_record_entry_sheet.dart';
 import '../../safety/drug_interaction_database.dart';
+import '../../safety/drug_safety_advisory_database.dart';
 
 class MedicationsPage extends StatefulWidget {
   const MedicationsPage({
@@ -570,6 +571,9 @@ class _MedicationsPageState extends State<MedicationsPage> {
         final past = widget.controller.pastMedications;
         final detectedInteractions =
             DrugInteractionDatabase.evaluateInteractions(active);
+        final detectedSafetyAdvisories = DrugSafetyAdvisoryDatabase.evaluate(
+          active,
+        );
         final theme = Theme.of(context);
         final colors = theme.colorScheme;
 
@@ -627,6 +631,10 @@ class _MedicationsPageState extends State<MedicationsPage> {
                   children: [
                     if (detectedInteractions.isNotEmpty) ...[
                       _buildInteractionsSection(detectedInteractions),
+                      const SizedBox(height: 16),
+                    ],
+                    if (detectedSafetyAdvisories.isNotEmpty) ...[
+                      _buildSafetyAdvisoriesSection(detectedSafetyAdvisories),
                       const SizedBox(height: 16),
                     ],
                     Row(
@@ -872,6 +880,217 @@ class _MedicationsPageState extends State<MedicationsPage> {
     );
   }
 
+  Widget _buildSafetyAdvisoriesSection(List<DetectedDrugSafetyAlert> alerts) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final hasRecall = alerts.any(
+      (a) => a.advisory.type == DrugSafetyAdvisoryType.fdaRecall,
+    );
+    final (fg, bg) = hasRecall
+        ? (Colors.deepOrange.shade800, Colors.deepOrange.shade50)
+        : (Colors.amber.shade900, Colors.amber.shade50);
+
+    return Container(
+      key: const ValueKey('medication-safety-advisories-section'),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: fg.withValues(alpha: 0.35)),
+      ),
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                hasRecall
+                    ? Icons.announcement_outlined
+                    : Icons.warning_amber_rounded,
+                color: fg,
+                size: 20,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'FDA Safety Advisories & Boxed Warnings (${alerts.length})',
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: fg,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Active medications match official FDA recall notices or Boxed Warnings. Tap a notice below or on medication cards to review specific clinical guidance.',
+            style: theme.textTheme.bodySmall?.copyWith(color: fg, height: 1.35),
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: alerts.map((alert) {
+              return ActionChip(
+                avatar: Icon(alert.advisory.type.icon, size: 14, color: fg),
+                label: Text(
+                  '${alert.record.name}: ${alert.advisory.type == DrugSafetyAdvisoryType.fdaRecall ? alert.advisory.recallClass.label : alert.advisory.type.label}',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: fg,
+                  ),
+                ),
+                backgroundColor: colors.surface,
+                side: BorderSide(color: fg.withValues(alpha: 0.3)),
+                visualDensity: VisualDensity.compact,
+                onPressed: () =>
+                    _showSafetyAdvisoryDialog(alert.record, alert.advisory),
+              );
+            }).toList(),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _showSafetyAdvisoryDialog(
+    HealthRecord med,
+    DrugSafetyAdvisory advisory,
+  ) async {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final (fg, bg) = advisory.getColors(colors);
+
+    await showDialog<void>(
+      context: context,
+      builder: (dialogCtx) => AlertDialog(
+        key: const ValueKey('drug-safety-advisory-dialog'),
+        icon: Icon(advisory.type.icon, color: fg, size: 28),
+        title: Column(
+          children: [
+            Text(
+              advisory.title,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              '${med.name} · ${advisory.type.label}',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: colors.onSurfaceVariant,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+        content: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: bg,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: fg.withValues(alpha: 0.3)),
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.calendar_today_outlined, size: 13, color: fg),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        'Notice Issued: ${advisory.alertDate.month}/${advisory.alertDate.day}/${advisory.alertDate.year} (${advisory.sourceNotice})',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: fg,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                'Clinical Background',
+                style: theme.textTheme.labelMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                advisory.summary,
+                style: theme.textTheme.bodySmall?.copyWith(height: 1.35),
+              ),
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: colors.surfaceContainerHighest.withValues(alpha: 0.5),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.health_and_safety_outlined,
+                          size: 15,
+                          color: colors.primary,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          'Advisory Instructions',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: colors.primary,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      advisory.advisoryInstructions,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        fontStyle: FontStyle.italic,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                DrugSafetyAdvisoryDatabase.clinicalDisclaimer,
+                style: TextStyle(
+                  fontSize: 10,
+                  fontStyle: FontStyle.italic,
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogCtx),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildMedicationCard(HealthRecord med, {required bool isActive}) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
@@ -943,6 +1162,55 @@ class _MedicationsPageState extends State<MedicationsPage> {
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color: colors.onSurfaceVariant,
                         ),
+                      ),
+                      Builder(
+                        builder: (context) {
+                          final advisories =
+                              DrugSafetyAdvisoryDatabase.matchAdvisories(med);
+                          if (advisories.isEmpty) {
+                            return const SizedBox.shrink();
+                          }
+
+                          return Padding(
+                            padding: const EdgeInsets.only(top: 6),
+                            child: Wrap(
+                              spacing: 6,
+                              runSpacing: 4,
+                              children: advisories.map((advisory) {
+                                final (fg, bg) = advisory.getColors(colors);
+                                return ActionChip(
+                                  key: ValueKey(
+                                    'medication-safety-badge-${med.name}-${advisory.id}',
+                                  ),
+                                  avatar: Icon(
+                                    advisory.type.icon,
+                                    size: 13,
+                                    color: fg,
+                                  ),
+                                  label: Text(
+                                    advisory.type ==
+                                            DrugSafetyAdvisoryType.fdaRecall
+                                        ? advisory.recallClass.label
+                                        : advisory.type.label,
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.bold,
+                                      color: fg,
+                                    ),
+                                  ),
+                                  backgroundColor: bg,
+                                  side: BorderSide(
+                                    color: fg.withValues(alpha: 0.35),
+                                  ),
+                                  padding: EdgeInsets.zero,
+                                  visualDensity: VisualDensity.compact,
+                                  onPressed: () =>
+                                      _showSafetyAdvisoryDialog(med, advisory),
+                                );
+                              }).toList(),
+                            ),
+                          );
+                        },
                       ),
                     ],
                   ),

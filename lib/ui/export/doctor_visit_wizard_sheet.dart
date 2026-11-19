@@ -39,6 +39,7 @@ class _DoctorVisitWizardSheetState extends State<DoctorVisitWizardSheet> {
   final List<String> _agendaItems = <String>[];
   final Map<String, TextEditingController> _medControllers = {};
   bool _includeImmunizationForecast = true;
+  bool _includeDrugSafetyAdvisories = true;
 
   late List<HealthRecord> _vitals;
   late List<HealthRecord> _labs;
@@ -155,6 +156,7 @@ class _DoctorVisitWizardSheetState extends State<DoctorVisitWizardSheet> {
       medicationNotes: _medicationNotes,
       agendaItems: _agendaItems,
       includeImmunizationForecast: _includeImmunizationForecast,
+      includeDrugSafetyAdvisories: _includeDrugSafetyAdvisories,
     );
 
     Navigator.of(context).pop();
@@ -933,6 +935,23 @@ class _DoctorVisitWizardSheetState extends State<DoctorVisitWizardSheet> {
             'Appends CDC ACIP adult vaccine forecast and recommended booster schedules to your visit agenda.',
           ),
           secondary: const Icon(Icons.vaccines_outlined),
+          dense: true,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+            side: BorderSide(color: colors.outlineVariant),
+          ),
+        ),
+        const SizedBox(height: 10),
+        SwitchListTile(
+          key: const ValueKey('wizard-include-safety-advisories-toggle'),
+          value: _includeDrugSafetyAdvisories,
+          onChanged: (val) =>
+              setState(() => _includeDrugSafetyAdvisories = val),
+          title: const Text('Include Medication Safety Notices & Recalls'),
+          subtitle: const Text(
+            'Appends FDA product recalls and Boxed Warnings for active medications to your consultation agenda.',
+          ),
+          secondary: const Icon(Icons.shield_outlined),
           dense: true,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(10),
