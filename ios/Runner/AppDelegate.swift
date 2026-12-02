@@ -103,71 +103,87 @@ private final class AppleClinicalRecordsPlugin: NSObject, FlutterPlugin {
     }
 
     // Safety timeout: if HealthKit authorization prompt or query hangs, return empty results
-    DispatchQueue.global().asyncAfter(deadline: .now() + 15.0) {
+    DispatchQueue.global().asyncAfter(deadline: .now() + 60.0) {
+      NSLog("[AppleClinicalRecords] Safety timeout fired after 60s")
       sendResult([])
     }
 
-    healthStore.requestAuthorization(toShare: nil, read: Set(clinicalTypes)) { success, error in
-      if let error {
-        sendResult([])
-        return
-      }
-      guard success else {
-        sendResult([])
-        return
-      }
+    NSLog("[AppleClinicalRecords] Requesting clinical records authorization for %ld types", clinicalTypes.count)
 
-      let group = DispatchGroup()
-      var allRecords: [[String: Any]] = []
-      var seenKeys = Set<String>()
-      let recordsLock = NSLock()
+    // Dispatch to main queue with a slight delay to allow any preceding HealthKit dialog dismissal to complete
+    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+      self.healthStore.requestAuthorization(toShare: nil, read: Set(clinicalTypes)) { success, error in
+        if let error = error {
+          NSLog("[AppleClinicalRecords] requestAuthorization error: %@", error.localizedDescription)
+          sendResult([])
+          return
+        }
+        NSLog("[AppleClinicalRecords] requestAuthorization completed: success=%d", success ? 1 : 0)
+        guard success else {
+          sendResult([])
+          return
+        }
 
-      for clinicalType in clinicalTypes {
-        group.enter()
-        let query = HKSampleQuery(
-          sampleType: clinicalType,
-          predicate: nil,
-          limit: HKObjectQueryNoLimit,
-          sortDescriptors: nil
-        ) { _, samples, queryError in
-          defer { group.leave() }
-          guard queryError == nil, let samples = samples as? [HKClinicalRecord] else {
-            return
-          }
+        let group = DispatchGroup()
+        var allRecords: [[String: Any]] = []
+        var seenKeys = Set<String>()
+        let recordsLock = NSLock()
 
-          var extracted: [[String: Any]] = []
-          for record in samples {
-            guard let data = record.fhirResource?.data,
-                  let object = try? JSONSerialization.jsonObject(with: data),
-                  let resource = object as? [String: Any]
-            else {
-              continue
+        for clinicalType in clinicalTypes {
+          group.enter()
+          let query = HKSampleQuery(
+            sampleType: clinicalType,
+            predicate: nil,
+            limit: HKObjectQueryNoLimit,
+            sortDescriptors: nil
+          ) { _, samples, queryError in
+            defer { group.leave() }
+            if let queryError = queryError {
+              NSLog("[AppleClinicalRecords] Query error for %@: %@", clinicalType.identifier, queryError.localizedDescription)
+              return
             }
-            let resId = (resource["id"] as? String) ?? record.uuid.uuidString
-            let resType = (resource["resourceType"] as? String) ?? ""
-            let uniqueKey = "\(record.sourceRevision.source.bundleIdentifier):\(resType):\(resId)"
+            guard let samples = samples as? [HKClinicalRecord] else {
+              NSLog("[AppleClinicalRecords] Query for %@ returned non-clinical samples or nil", clinicalType.identifier)
+              return
+            }
+
+            NSLog("[AppleClinicalRecords] Query for %@ returned %ld samples", clinicalType.identifier, samples.count)
+
+            var extracted: [[String: Any]] = []
+            for record in samples {
+              guard let data = record.fhirResource?.data,
+                    let object = try? JSONSerialization.jsonObject(with: data),
+                    let resource = object as? [String: Any]
+              else {
+                continue
+              }
+              let resId = (resource["id"] as? String) ?? record.uuid.uuidString
+              let resType = (resource["resourceType"] as? String) ?? ""
+              let uniqueKey = "\(record.sourceRevision.source.bundleIdentifier):\(resType):\(resId)"
+
+              recordsLock.lock()
+              if !seenKeys.contains(uniqueKey) {
+                seenKeys.insert(uniqueKey)
+                extracted.append([
+                  "sourceId": record.sourceRevision.source.bundleIdentifier,
+                  "sourceName": record.sourceRevision.source.name,
+                  "resource": resource,
+                ])
+              }
+              recordsLock.unlock()
+            }
 
             recordsLock.lock()
-            if !seenKeys.contains(uniqueKey) {
-              seenKeys.insert(uniqueKey)
-              extracted.append([
-                "sourceId": record.sourceRevision.source.bundleIdentifier,
-                "sourceName": record.sourceRevision.source.name,
-                "resource": resource,
-              ])
-            }
+            allRecords.append(contentsOf: extracted)
             recordsLock.unlock()
           }
-
-          recordsLock.lock()
-          allRecords.append(contentsOf: extracted)
-          recordsLock.unlock()
+          self.healthStore.execute(query)
         }
-        self.healthStore.execute(query)
-      }
 
-      group.notify(queue: .main) {
-        sendResult(allRecords)
+        group.notify(queue: .main) {
+          NSLog("[AppleClinicalRecords] Finished extraction. Total records: %ld", allRecords.count)
+          sendResult(allRecords)
+        }
       }
     }
   }

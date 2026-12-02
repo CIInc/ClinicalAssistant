@@ -620,9 +620,16 @@ class HealthPlatformImporter {
 
     if (Platform.isIOS) {
       report('Reading Apple Health clinical records');
+      // Give iOS time to fully dismiss any preceding HealthKit permission sheet
+      await Future<void>.delayed(const Duration(milliseconds: 600));
       try {
-        records.addAll(await _appleClinicalRecords.importLabRecords());
-      } catch (_) {
+        final clinicalRecords = await _appleClinicalRecords.importLabRecords();
+        debugPrint(
+          'AppleClinicalRecords: imported ${clinicalRecords.length} records',
+        );
+        records.addAll(clinicalRecords);
+      } catch (e) {
+        debugPrint('AppleClinicalRecords error: $e');
         // Clinical records are optional; errors should not prevent basic health sync.
       }
       completedSteps++;

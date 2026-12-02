@@ -18,7 +18,7 @@ class AppleClinicalRecordsImporter {
   final FhirObservationParser _parser;
 
   Future<List<HealthRecord>> importLabRecords({
-    Duration timeout = const Duration(seconds: 20),
+    Duration timeout = const Duration(seconds: 60),
   }) async {
     final List<Object?>? response;
     try {
