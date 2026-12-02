@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.7.0 - 2026-12-01
+
+### Added
+
+- **Chronic Symptom Flare & Episode Burden Heatmap**:
+  - Extended symptom episode logging with onset/resolution duration presets, peak `0–10` numeric severity rating, functional disability level, and rescue/abortive medications ([#189](https://github.com/CIInc/ClinicalAssistant/issues/189)).
+  - Interactive monthly calendar heatmap in **Records → Symptoms** displaying severity gradations, day-tap episode details, and aggregated monthly burden metrics (Episode Days, Severe Days, Activity Limited Days, Rescue Med Uses) ([#189](https://github.com/CIInc/ClinicalAssistant/issues/189)).
+  - Added an opt-in **Symptom Flare & Functional Burden** summary section and smart agenda suggestion to the Doctor Visit Preparation Wizard and PDF consultation export ([#189](https://github.com/CIInc/ClinicalAssistant/issues/189)).
+- **Offline Drug Recall, Safety Alert & Boxed Warning Index**:
+  - Bundled offline openFDA recall and boxed warning dataset mapped to RxNorm and generic ingredients with non-alarmist safety badges on affected medications, advisory detail sheets, and Doctor Visit consultation PDF integration ([#188](https://github.com/CIInc/ClinicalAssistant/issues/188)).
+- **Preventive Immunization Forecast & Booster Schedule**:
+  - On-device vaccine schedule evaluation matching CDC/ACIP adult immunization intervals with status badges (`Up to date`, `Due soon`, `Overdue`, `Recommended by age`) and Doctor Visit PDF checklist attachment ([#162](https://github.com/CIInc/ClinicalAssistant/issues/162)).
+- **Demographic Lab Reference Range Baselines & Age/Sex Normalization**:
+  - Bundled offline demographic reference range catalog (IFCC, AACC/ADLM, CDC) with optional encrypted local age/biological sex preferences to display secondary population baselines alongside non-diagnostic disclaimers ([#166](https://github.com/CIInc/ClinicalAssistant/issues/166)).
+
+### Security and reliability
+
+- Hardened CSV exports against formula and DDE injection (`=`, `+`, `-`, `@`, tab, carriage return) ([#174](https://github.com/CIInc/ClinicalAssistant/issues/174)).
+- Mitigated timing discrepancies in cryptographic buffer comparisons ([#179](https://github.com/CIInc/ClinicalAssistant/issues/179), [#185](https://github.com/CIInc/ClinicalAssistant/issues/185)).
+- Increased Apple Health clinical records authorization/query timeout and added presentation grace delay and native diagnostics for iOS clinical lab imports.
+
+### Performance and accessibility
+
+- Memoized trend series, category counts, cross-provider reconciliation groups, and export filter counts for single-pass aggregation ([#173](https://github.com/CIInc/ClinicalAssistant/issues/173), [#180](https://github.com/CIInc/ClinicalAssistant/issues/180), [#181](https://github.com/CIInc/ClinicalAssistant/issues/181), [#183](https://github.com/CIInc/ClinicalAssistant/issues/183)).
+- Added accessible `Semantics` labels and tooltips across calendar day cells, PDC chips, `RecordsPage` filter chips, `OverviewPage` badges, and `TrendIndicators` ([#175](https://github.com/CIInc/ClinicalAssistant/issues/175), [#176](https://github.com/CIInc/ClinicalAssistant/issues/176), [#177](https://github.com/CIInc/ClinicalAssistant/issues/177), [#178](https://github.com/CIInc/ClinicalAssistant/issues/178), [#182](https://github.com/CIInc/ClinicalAssistant/issues/182), [#184](https://github.com/CIInc/ClinicalAssistant/issues/184)).
+
 ## 0.6.0 - 2026-11-06
 
 ### Added

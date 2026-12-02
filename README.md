@@ -29,12 +29,16 @@ or CSV.
   and longitudinal heart rhythm analysis (resting, walking, workout peak, HRV / SDNN, and irregular
   rhythm history).
 - Offers comprehensive medication management with customizable recurring local dose reminders,
-  an offline drug-drug and food-drug interaction checker, support for recording discontinuations
+  an offline drug-drug and food-drug interaction checker, an offline FDA drug recall and boxed warning
+  advisory index, support for recording discontinuations
   with clinical reasons, and longitudinal adherence tracking with Proportion of Days Covered (PDC)
   evaluated against the >=80% clinical benchmark across 30-, 60-, and 90-day windows.
+- Tracks preventive adult immunization schedules against CDC/ACIP booster intervals and displays
+  optional, non-diagnostic demographic lab reference range baselines (IFCC, AACC/ADLM, CDC) based on
+  local encrypted age and biological sex preferences.
 - Captures Patient-Reported Outcome Measures (PROMs) including validated clinical survey instruments
-  (PHQ-9, GAD-7, CAT COPD, HAQ-DI) and a structured symptom log with interactive timeline overlays
-  on measurement trend charts.
+  (PHQ-9, GAD-7, CAT COPD, HAQ-DI) and a structured symptom episode log with monthly calendar burden
+  heatmaps, functional disability tracking, and interactive timeline overlays on measurement trend charts.
 - Provides a Doctor Visit Preparation Wizard and tailored consultation summaries (Cardiology,
   Endocrinology, Annual Wellness) complete with discussion agendas, out-of-range highlights,
   surgical history, and offline insurance policy cards.
