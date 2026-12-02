@@ -73,12 +73,12 @@ Click **Set Up Content Rights Information** / **Edit**:
 
 ---
 
-## 3. In-Flight Version Information (Version `0.6.0`, Build `23`)
+## 3. In-Flight Version Information (Version `0.7.0`, Build `24`)
 **URL:** [https://appstoreconnect.apple.com/apps/6824363036/distribution/ios/version/inflight](https://appstoreconnect.apple.com/apps/6824363036/distribution/ios/version/inflight)
 
-- **Version Number**: `0.6.0` (Updated from default `0.2.0` to match production bundle `0.6.0 (23)`).
-- **Attached Build**: `0.6.0 (23)`.
-- **Submission Status**: **Ready for Review / In Review** (Added to review and submitted for App Store review).
+- **Version Number**: `0.7.0`
+- **Attached Build**: `0.7.0 (24)`.
+- **Submission Status**: **Waiting for Review / In Review** (Updated Support URL and resubmitted with `0.7.0 (24)`).
 
 ### Screenshots
 
@@ -122,7 +122,7 @@ Click on the **13" iPad Display** tab in the screenshots section and upload the 
 
 - **Support URL**:
   ```text
-  https://github.com/CIInc/ClinicalAssistant/issues
+  https://cidevelop.com/support.html
   ```
 
 - **Marketing URL** *(optional)*:
@@ -228,6 +228,11 @@ Click on the **13" iPad Display** tab in the screenshots section and upload the 
   6. REGULATED INDUSTRY & THIRD-PARTY MATERIALS:
   - Medical Device Status: Informational health tracking tool only. Not a medical device (SaMD) under FDA/EU MDR regulations. It does not diagnose, treat, or provide clinical decision support. Prominent medical disclaimers are included in-app and in the Privacy Policy.
   - Third-Party Materials: All demo records are synthetic. Public guideline links reference open-access publications (USPSTF, NICE, WHO) with full citations. Data structures adhere to open HL7 FHIR R4 standards.
+
+  7. CLINICAL HEALTH RECORDS API INTEGRATION:
+  - Read-Only Integration & Zero Uploads: Uses HKHealthStore / HKClinicalType (HKSampleQuery) in strictly read-only mode. User data is never uploaded to any developer server, external backend, or third-party cloud. Reads occur only when the user manually taps "Connect Apple Health" / "Sync Now" or opts into foreground-only auto-sync (max once every 5 minutes while open; never in the background).
+  - Feature Scope & Controls: Populates local Records, lab panels, trend charts, and user-initiated exports (PDF, FHIR JSON, CSV). Disabled by default until explicit user HealthKit authorization; users can disable auto-sync, revoke permissions in iOS Settings > Health > Data Access & Devices > Clinical Assistant, or wipe the local vault via "Delete all records".
+  - Storage, Access & Utilization: Stored strictly on-device in an AES-GCM 256-bit encrypted SQLite vault (keys in Apple Keychain). Accessible only to the user on that device; zero developer access, ads, telemetry, or diagnostic claims.
   ```
 
 ---
