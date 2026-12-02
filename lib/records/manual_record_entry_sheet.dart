@@ -146,6 +146,10 @@ class _ManualRecordEntrySheetState extends State<ManualRecordEntrySheet> {
   DateTime? _medicationEndDate;
   var _symptomSeverity = SymptomSeverity.moderate;
   var _symptomCategory = SymptomCategory.general;
+  var _symptomDisability = FunctionalDisabilityLevel.none;
+  int? _symptomPeakNumeric;
+  DateTime? _symptomResolvedAt;
+  final _symptomRescueMedsController = TextEditingController();
   var _selectedProm = PromInstrument.phq9;
   var _promAnswers = <int>[];
 
@@ -190,6 +194,7 @@ class _ManualRecordEntrySheetState extends State<ManualRecordEntrySheet> {
     _medicationRouteController.dispose();
     _notesController.dispose();
     _panelNameController.dispose();
+    _symptomRescueMedsController.dispose();
     for (final a in _panelAnalytes) {
       a.dispose();
     }
@@ -519,11 +524,25 @@ class _ManualRecordEntrySheetState extends State<ManualRecordEntrySheet> {
 
       case ManualEntryType.symptom:
         final symptomName = _customNameController.text.trim();
+        final rescueMeds = _symptomRescueMedsController.text
+            .split(',')
+            .map((e) => e.trim())
+            .where((e) => e.isNotEmpty)
+            .toList(growable: false);
+        final resolvedAt =
+            _symptomResolvedAt != null && _symptomResolvedAt!.isAfter(timestamp)
+            ? _symptomResolvedAt
+            : null;
         final details = SymptomDetails(
           name: symptomName,
           severity: _symptomSeverity,
           category: _symptomCategory,
           notes: userNote,
+          onsetAt: timestamp,
+          resolvedAt: resolvedAt,
+          peakNumericSeverity: _symptomPeakNumeric,
+          functionalDisability: _symptomDisability,
+          rescueMedications: rescueMeds,
         );
         records.add(
           HealthRecord(
@@ -1347,7 +1366,7 @@ class _ManualRecordEntrySheetState extends State<ManualRecordEntrySheet> {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  'Severity Level',
+                  'Peak Severity Level',
                   style: Theme.of(
                     context,
                   ).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.bold),
@@ -1361,6 +1380,124 @@ class _ManualRecordEntrySheetState extends State<ManualRecordEntrySheet> {
                   onSelectionChanged: (selected) {
                     setState(() => _symptomSeverity = selected.first);
                   },
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Peak Numeric Rating (0–10)',
+                        style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      _symptomPeakNumeric != null
+                          ? '$_symptomPeakNumeric / 10'
+                          : 'Not set',
+                      style: Theme.of(context).textTheme.labelMedium,
+                    ),
+                  ],
+                ),
+                Slider(
+                  key: const ValueKey('manual-symptom-peak-slider'),
+                  value: (_symptomPeakNumeric ?? 0).toDouble(),
+                  min: 0,
+                  max: 10,
+                  divisions: 10,
+                  label: '${_symptomPeakNumeric ?? 0}/10',
+                  onChanged: (val) {
+                    setState(() => _symptomPeakNumeric = val.round());
+                  },
+                ),
+                const SizedBox(height: 8),
+                DropdownButtonFormField<FunctionalDisabilityLevel>(
+                  key: const ValueKey('manual-symptom-disability'),
+                  initialValue: _symptomDisability,
+                  isExpanded: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Functional Disability / Impact',
+                    border: OutlineInputBorder(),
+                  ),
+                  items: FunctionalDisabilityLevel.values.map((level) {
+                    return DropdownMenuItem(
+                      value: level,
+                      child: Text(
+                        '${level.label} — ${level.description}',
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    );
+                  }).toList(),
+                  onChanged: (val) {
+                    if (val != null) {
+                      setState(() => _symptomDisability = val);
+                    }
+                  },
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'Episode Resolution / Duration',
+                  style: Theme.of(
+                    context,
+                  ).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    ChoiceChip(
+                      key: const ValueKey('manual-symptom-ongoing-chip'),
+                      label: const Text('Ongoing / Single point'),
+                      selected: _symptomResolvedAt == null,
+                      onSelected: (_) {
+                        setState(() => _symptomResolvedAt = null);
+                      },
+                    ),
+                    for (final preset in const <(String, Duration)>[
+                      ('1 hr', Duration(hours: 1)),
+                      ('4 hr', Duration(hours: 4)),
+                      ('12 hr', Duration(hours: 12)),
+                      ('1 day', Duration(days: 1)),
+                      ('2 days', Duration(days: 2)),
+                    ])
+                      ChoiceChip(
+                        key: ValueKey('manual-symptom-duration-${preset.$1}'),
+                        label: Text(preset.$1),
+                        selected:
+                            _symptomResolvedAt != null &&
+                            _symptomResolvedAt!
+                                    .difference(_recordedAt)
+                                    .inMinutes ==
+                                preset.$2.inMinutes,
+                        onSelected: (_) {
+                          setState(() {
+                            _symptomResolvedAt = _recordedAt.add(preset.$2);
+                          });
+                        },
+                      ),
+                  ],
+                ),
+                if (_symptomResolvedAt != null) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    'Resolved: ${MaterialLocalizations.of(context).formatMediumDate(_symptomResolvedAt!)} '
+                    '${TimeOfDay.fromDateTime(_symptomResolvedAt!).format(context)}',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 12),
+                TextFormField(
+                  key: const ValueKey('manual-symptom-rescue-meds'),
+                  controller: _symptomRescueMedsController,
+                  decoration: const InputDecoration(
+                    labelText: 'Rescue / Abortive Medications (optional)',
+                    hintText: 'e.g. Sumatriptan 50mg, Ibuprofen 400mg',
+                    border: OutlineInputBorder(),
+                  ),
                 ),
               ] else if (_selectedType == ManualEntryType.prom) ...[
                 DropdownButtonFormField<PromInstrument>(

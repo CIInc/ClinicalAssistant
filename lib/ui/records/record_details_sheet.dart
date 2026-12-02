@@ -12,6 +12,7 @@ import '../../models/demographic_profile.dart';
 import '../../models/health_record.dart';
 import '../../models/manual_medication_details.dart';
 import '../../models/procedure_details.dart';
+import '../../models/symptom_details.dart';
 import '../../safety/critical_safety_evaluator.dart';
 import '../../safety/drug_safety_advisory_database.dart';
 import '../../terminology/clinical_unit_converter.dart';
@@ -1120,6 +1121,42 @@ class _RecordDetailsSheetState extends State<RecordDetailsSheet> {
                 label: 'Discontinue reason',
                 value: medicationDetails!.discontinueReason!,
               ),
+            if (record.category == RecordCategory.symptom) ...[
+              Builder(
+                builder: (context) {
+                  final symptom = SymptomDetails.fromRecord(record);
+                  return Column(
+                    children: [
+                      DetailLine(
+                        label: 'System category',
+                        value: symptom.category.label,
+                      ),
+                      if (symptom.peakNumericSeverity != null)
+                        DetailLine(
+                          label: 'Peak rating',
+                          value: '${symptom.peakNumericSeverity} / 10',
+                        ),
+                      if (symptom.formattedDuration != null)
+                        DetailLine(
+                          label: 'Duration',
+                          value: symptom.formattedDuration!,
+                        ),
+                      if (symptom.functionalDisability.hasLimitation)
+                        DetailLine(
+                          label: 'Functional impact',
+                          value:
+                              '${symptom.functionalDisability.label} (${symptom.functionalDisability.description})',
+                        ),
+                      if (symptom.rescueMedications.isNotEmpty)
+                        DetailLine(
+                          label: 'Rescue medications',
+                          value: symptom.rescueMedications.join(', '),
+                        ),
+                    ],
+                  );
+                },
+              ),
+            ],
             if (record.code != null)
               DetailLine(label: 'Code', value: record.code!),
             Builder(

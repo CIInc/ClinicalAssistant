@@ -189,4 +189,101 @@ void main() {
       },
     );
   });
+
+  group('SymptomEpisodeBurden & SymptomBurdenCalculator', () {
+    test('round-trips extended episode burden fields', () {
+      final onset = DateTime(2026, 11, 10, 8, 0);
+      final resolved = DateTime(2026, 11, 11, 12, 30);
+      final details = SymptomDetails(
+        name: 'Migraine with aura',
+        severity: SymptomSeverity.severe,
+        category: SymptomCategory.neurological,
+        notes: 'Photophobia and nausea',
+        onsetAt: onset,
+        resolvedAt: resolved,
+        peakNumericSeverity: 8,
+        functionalDisability: FunctionalDisabilityLevel.severe,
+        rescueMedications: const ['Sumatriptan 50mg', 'Ibuprofen 400mg'],
+      );
+
+      final record = HealthRecord(
+        id: 'manual:symptom:ep1',
+        name: 'Migraine with aura',
+        value: 'Severe',
+        unit: '',
+        recordedAt: onset,
+        category: RecordCategory.symptom,
+        source: 'Manual Entry',
+        sourceData: details.withSourceData(null),
+      );
+
+      final parsed = SymptomDetails.fromRecord(record);
+      expect(parsed.peakNumericSeverity, 8);
+      expect(parsed.functionalDisability, FunctionalDisabilityLevel.severe);
+      expect(parsed.rescueMedications, ['Sumatriptan 50mg', 'Ibuprofen 400mg']);
+      expect(parsed.formattedDuration, '1d 4h');
+      expect(parsed.isMultiDay, isTrue);
+    });
+
+    test('computes multi-day calendar heatmap and monthly burden metrics', () {
+      final records = [
+        // 2-day severe migraine with severe disability & rescue med
+        HealthRecord(
+          id: 'ep-1',
+          name: 'Migraine',
+          value: 'Severe',
+          unit: '',
+          recordedAt: DateTime(2026, 11, 5, 9, 0),
+          category: RecordCategory.symptom,
+          source: 'Manual Entry',
+          sourceData: SymptomDetails(
+            name: 'Migraine',
+            severity: SymptomSeverity.severe,
+            onsetAt: DateTime(2026, 11, 5, 9, 0),
+            resolvedAt: DateTime(2026, 11, 6, 15, 0),
+            functionalDisability: FunctionalDisabilityLevel.severe,
+            rescueMedications: const ['Sumatriptan 50mg'],
+          ).withSourceData(null),
+        ),
+        // Single-day mild headache with no limitation & another rescue med
+        HealthRecord(
+          id: 'ep-2',
+          name: 'Tension headache',
+          value: 'Mild',
+          unit: '',
+          recordedAt: DateTime(2026, 11, 12, 14, 0),
+          category: RecordCategory.symptom,
+          source: 'Manual Entry',
+          sourceData: SymptomDetails(
+            name: 'Tension headache',
+            severity: SymptomSeverity.mild,
+            onsetAt: DateTime(2026, 11, 12, 14, 0),
+            resolvedAt: DateTime(2026, 11, 12, 18, 0),
+            functionalDisability: FunctionalDisabilityLevel.none,
+            rescueMedications: const ['Sumatriptan 50mg', 'Acetaminophen'],
+          ).withSourceData(null),
+        ),
+      ];
+
+      final cal = SymptomBurdenCalculator.buildMonthCalendar(
+        records,
+        year: 2026,
+        month: 11,
+      );
+
+      expect(cal.days, hasLength(30));
+      expect(cal.summary.totalEpisodes, 2);
+      expect(cal.summary.totalEpisodeDays, 3); // Nov 5, 6, 12
+      expect(cal.summary.severeDays, 2); // Nov 5, 6
+      expect(cal.summary.activityLimitationDays, 2); // Nov 5, 6
+      expect(cal.summary.totalRescueMedicationUses, 3);
+      expect(cal.summary.rescueMedicationCounts['Sumatriptan 50mg'], 2);
+      expect(cal.summary.rescueMedicationCounts['Acetaminophen'], 1);
+
+      expect(cal.days[4].peakSeverity, SymptomSeverity.severe); // Nov 5
+      expect(cal.days[5].peakSeverity, SymptomSeverity.severe); // Nov 6
+      expect(cal.days[11].peakSeverity, SymptomSeverity.mild); // Nov 12
+      expect(cal.days[0].hasEpisodes, isFalse); // Nov 1
+    });
+  });
 }

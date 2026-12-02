@@ -40,6 +40,7 @@ class _DoctorVisitWizardSheetState extends State<DoctorVisitWizardSheet> {
   final Map<String, TextEditingController> _medControllers = {};
   bool _includeImmunizationForecast = true;
   bool _includeDrugSafetyAdvisories = true;
+  bool _includeSymptomBurden = true;
 
   late List<HealthRecord> _vitals;
   late List<HealthRecord> _labs;
@@ -157,6 +158,7 @@ class _DoctorVisitWizardSheetState extends State<DoctorVisitWizardSheet> {
       agendaItems: _agendaItems,
       includeImmunizationForecast: _includeImmunizationForecast,
       includeDrugSafetyAdvisories: _includeDrugSafetyAdvisories,
+      includeSymptomBurden: _includeSymptomBurden,
     );
 
     Navigator.of(context).pop();
@@ -952,6 +954,22 @@ class _DoctorVisitWizardSheetState extends State<DoctorVisitWizardSheet> {
             'Appends FDA product recalls and Boxed Warnings for active medications to your consultation agenda.',
           ),
           secondary: const Icon(Icons.shield_outlined),
+          dense: true,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+            side: BorderSide(color: colors.outlineVariant),
+          ),
+        ),
+        const SizedBox(height: 10),
+        SwitchListTile(
+          key: const ValueKey('wizard-include-symptom-burden-toggle'),
+          value: _includeSymptomBurden,
+          onChanged: (val) => setState(() => _includeSymptomBurden = val),
+          title: const Text('Include Symptom Flare & Functional Burden'),
+          subtitle: const Text(
+            'Appends monthly/range episode days, severity breakdown, functional impact, and rescue medication usage.',
+          ),
+          secondary: const Icon(Icons.calendar_month_outlined),
           dense: true,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(10),

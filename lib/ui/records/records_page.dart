@@ -9,6 +9,7 @@ import '../../terminology/immunization_forecast_engine.dart';
 import '../../trends/health_trend.dart';
 import '../shared/record_widgets.dart';
 import 'record_details_sheet.dart';
+import 'symptom_burden_heatmap_card.dart';
 
 enum RecordSortOrder {
   newestFirst('Newest first', Icons.arrow_downward),
@@ -530,6 +531,16 @@ class RecordsPageState extends State<RecordsPage> {
                   records: widget.records,
                   demographicProfile: widget.demographicProfile,
                 ),
+              ),
+            ),
+          ),
+        if (_filter == RecordCategory.symptom)
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(22, 0, 22, 16),
+              child: SymptomBurdenHeatmapCard(
+                records: widget.records,
+                onEpisodeTap: widget.onRecordTap,
               ),
             ),
           ),

@@ -7,6 +7,7 @@ import 'clinical_panel.dart';
 import 'health_record.dart';
 import 'manual_medication_details.dart';
 import 'medication_adherence_log.dart';
+import 'symptom_details.dart';
 
 /// Available specialty templates for clinical consultation preparation.
 enum DoctorVisitSpecialty {
@@ -378,6 +379,7 @@ class DoctorVisitPreparationConfig {
     this.includeAllergies = true,
     this.includeImmunizationForecast = true,
     this.includeDrugSafetyAdvisories = true,
+    this.includeSymptomBurden = true,
   }) : visitDate = visitDate ?? DateTime.now(),
        selectedRecordIds = selectedRecordIds ?? <String>{},
        medicationNotes = medicationNotes ?? <String, String>{},
@@ -398,6 +400,7 @@ class DoctorVisitPreparationConfig {
   final bool includeAllergies;
   final bool includeImmunizationForecast;
   final bool includeDrugSafetyAdvisories;
+  final bool includeSymptomBurden;
 
   /// Creates a copy of this configuration with updated fields.
   DoctorVisitPreparationConfig copyWith({
@@ -416,6 +419,7 @@ class DoctorVisitPreparationConfig {
     bool? includeAllergies,
     bool? includeImmunizationForecast,
     bool? includeDrugSafetyAdvisories,
+    bool? includeSymptomBurden,
   }) {
     return DoctorVisitPreparationConfig(
       specialty: specialty ?? this.specialty,
@@ -441,6 +445,7 @@ class DoctorVisitPreparationConfig {
           includeImmunizationForecast ?? this.includeImmunizationForecast,
       includeDrugSafetyAdvisories:
           includeDrugSafetyAdvisories ?? this.includeDrugSafetyAdvisories,
+      includeSymptomBurden: includeSymptomBurden ?? this.includeSymptomBurden,
     );
   }
 
@@ -593,6 +598,22 @@ class DoctorVisitPreparationConfig {
       addSuggestion(
         'drug_safety_${alert.record.name}_${alert.advisory.id}',
         'Discuss ${alert.record.name} ${alert.advisory.type.label} (${alert.advisory.title}).',
+      );
+    }
+
+    // 6. Recent Symptom Flare & Functional Burden
+    final now = DateTime.now();
+    final recentBurden = SymptomBurdenCalculator.summarizeRange(
+      records,
+      start: now.subtract(const Duration(days: 30)),
+      end: now,
+    );
+    if (recentBurden.totalEpisodeDays > 0) {
+      addSuggestion(
+        'symptom_burden_30d',
+        'Review ${recentBurden.totalEpisodeDays} symptom episode ${recentBurden.totalEpisodeDays == 1 ? 'day' : 'days'} '
+            'and ${recentBurden.activityLimitationDays} activity-limited ${recentBurden.activityLimitationDays == 1 ? 'day' : 'days'} '
+            'logged in the past 30 days.',
       );
     }
 

@@ -131,11 +131,11 @@ Focus: Expanding beyond lab observations to encompass broader clinical history, 
   - [x] Ingest structured symptoms from Apple Health (`HKCategoryTypeIdentifier`) and Android Health Connect with recorded severity (Mild, Moderate, Severe).
   - [x] Add manual symptom logging for episodic cardiorespiratory, neurological, gastrointestinal, and pain events.
   - [x] Expose an opt-in timeline overlay on trend charts to correlate episodic symptoms chronologically alongside numeric vitals and medications while maintaining diagnostic neutrality.
-- [ ] **Chronic Symptom Flare & Episode Burden Heatmap** ([#189](https://github.com/CIInc/ClinicalAssistant/issues/189)):
-  - [ ] Episode logging modal capturing symptom onset, resolution duration, peak severity rating, functional disability level, and associated rescue medications.
-  - [ ] Monthly calendar heatmap view showing episodic frequency and severity gradations.
-  - [ ] Aggregated monthly burden summary metrics: Total Episode Days, Severe Days, Days with Activity Limitations, and abortive medication frequency.
-  - [ ] Formatted Symptom Flare & Functional Burden section in Doctor Visit consultation PDFs.
+- [x] **Chronic Symptom Flare & Episode Burden Heatmap** ([#189](https://github.com/CIInc/ClinicalAssistant/issues/189)):
+  - [x] Episode logging modal capturing symptom onset, resolution duration, peak severity rating, functional disability level, and associated rescue medications.
+  - [x] Monthly calendar heatmap view showing episodic frequency and severity gradations.
+  - [x] Aggregated monthly burden summary metrics: Total Episode Days, Severe Days, Days with Activity Limitations, and abortive medication frequency.
+  - [x] Formatted Symptom Flare & Functional Burden section in Doctor Visit consultation PDFs.
 - [x] **Medication Management & Interaction Safety** ([#77](https://github.com/Aymeric/ClinicalAssistant/issues/77)):
   - [x] **Offline Drug-Drug & Food-Drug Interaction Checker**:
     - [x] Bundled offline open pharmacology interaction dataset (open FDA / RxNorm / open DrugBank data).

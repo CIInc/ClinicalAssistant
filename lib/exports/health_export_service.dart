@@ -14,6 +14,7 @@ import '../models/health_record.dart';
 import '../models/manual_medication_details.dart';
 import '../models/medication_adherence_log.dart';
 import '../models/prom_details.dart';
+import '../models/symptom_details.dart';
 import '../safety/critical_safety_evaluator.dart';
 import '../safety/drug_safety_advisory_database.dart';
 import '../terminology/immunization_forecast_engine.dart';
@@ -366,6 +367,7 @@ class HealthExportService {
     bool includeQuestions = true,
     bool? includeImmunizationForecast,
     bool? includeDrugSafetyAdvisories,
+    bool? includeSymptomBurden,
     DoctorVisitPreparationConfig? config,
   }) async {
     final pdf = pw.Document();
@@ -388,6 +390,8 @@ class HealthExportService {
     final effectiveIncludeDrugSafetyAdvisories =
         config?.includeDrugSafetyAdvisories ??
         (includeDrugSafetyAdvisories ?? true);
+    final effectiveIncludeSymptomBurden =
+        config?.includeSymptomBurden ?? (includeSymptomBurden ?? true);
 
     var candidateRecords = records;
     if (config != null && config.selectedRecordIds.isNotEmpty) {
@@ -1210,6 +1214,274 @@ class HealthExportService {
       );
     }
 
+    // Helper to render Symptom Flare & Functional Burden section
+    pw.Widget buildSymptomBurdenSection() {
+      if (!effectiveIncludeSymptomBurden) return pw.SizedBox();
+
+      final symptomRecords = ordered
+          .where((r) => r.category == RecordCategory.symptom)
+          .toList();
+      if (symptomRecords.isEmpty) return pw.SizedBox();
+
+      final allEpisodes = SymptomBurdenCalculator.extractEpisodes(
+        symptomRecords,
+      );
+      final rangeStart =
+          effectiveDateRange?.start ?? allEpisodes.last.onsetLocalDay;
+      final rangeEnd =
+          effectiveDateRange?.end ?? allEpisodes.first.effectiveEndLocalDay;
+      final burden = SymptomBurdenCalculator.summarizeRange(
+        symptomRecords,
+        start: rangeStart,
+        end: rangeEnd,
+      );
+
+      final rescueSummary = burden.rescueMedicationCounts.entries
+          .map((e) => '${e.key} (${e.value}x)')
+          .join(', ');
+
+      return pw.Column(
+        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        children: [
+          pw.Text(
+            'Symptom Flare & Functional Burden (${burden.totalEpisodes})',
+            style: pw.TextStyle(
+              fontSize: 12,
+              fontWeight: pw.FontWeight.bold,
+              color: specialtyHeaderColor,
+            ),
+          ),
+          pw.SizedBox(height: 4),
+          pw.Container(
+            padding: const pw.EdgeInsets.all(8),
+            decoration: pw.BoxDecoration(
+              color: PdfColor.fromHex('#F8FAFC'),
+              borderRadius: const pw.BorderRadius.all(pw.Radius.circular(4)),
+              border: pw.Border.all(
+                color: PdfColor.fromHex('#CBD5E1'),
+                width: 0.5,
+              ),
+            ),
+            child: pw.Column(
+              crossAxisAlignment: pw.CrossAxisAlignment.start,
+              children: [
+                pw.Text(
+                  'Episode Days: ${burden.totalEpisodeDays}   |   '
+                  'Severe Days: ${burden.severeDays}   |   '
+                  'Activity Limitation Days: ${burden.activityLimitationDays}   |   '
+                  'Rescue Med Uses: ${burden.totalRescueMedicationUses}',
+                  style: pw.TextStyle(
+                    fontSize: 8.5,
+                    fontWeight: pw.FontWeight.bold,
+                    color: PdfColors.grey900,
+                  ),
+                ),
+                if (rescueSummary.isNotEmpty) ...[
+                  pw.SizedBox(height: 3),
+                  pw.Text(
+                    'Abortive / Rescue Medications: $rescueSummary',
+                    style: const pw.TextStyle(
+                      fontSize: 8,
+                      color: PdfColors.grey800,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          pw.SizedBox(height: 6),
+          pw.TableHelper.fromTextArray(
+            headers: const [
+              'Onset Date',
+              'Duration',
+              'Symptom',
+              'Peak Severity',
+              'Functional Impact',
+              'Rescue Meds',
+            ],
+            data: burden.episodes.map((ep) {
+              final d = ep.details;
+              final peakStr = d.peakNumericSeverity != null
+                  ? '${d.severity.label} (${d.peakNumericSeverity}/10)'
+                  : d.severity.label;
+              return [
+                _formatDate(ep.onset),
+                d.formattedDuration ?? 'Point-in-time',
+                d.name,
+                peakStr,
+                d.functionalDisability.label,
+                d.rescueMedications.isEmpty
+                    ? '-'
+                    : d.rescueMedications.join(', '),
+              ];
+            }).toList(),
+            headerStyle: pw.TextStyle(
+              fontWeight: pw.FontWeight.bold,
+              color: PdfColors.white,
+              fontSize: 8,
+            ),
+            headerDecoration: pw.BoxDecoration(color: specialtyHeaderColor),
+            cellStyle: const pw.TextStyle(fontSize: 8),
+            cellPadding: const pw.EdgeInsets.symmetric(
+              horizontal: 5,
+              vertical: 4,
+            ),
+            border: pw.TableBorder(
+              horizontalInside: pw.BorderSide(
+                color: PdfColor.fromHex('#E0E0E0'),
+                width: 0.5,
+              ),
+            ),
+          ),
+          pw.SizedBox(height: 4),
+          pw.Text(
+            'Note: Episode counts, severity ratings, and functional impact reflect patient-logged entries for clinician review.',
+            style: const pw.TextStyle(
+              fontSize: 7,
+              fontStyle: pw.FontStyle.italic,
+              color: PdfColors.grey700,
+            ),
+          ),
+          pw.SizedBox(height: 14),
+        ],
+      );
+    }
+
+    // Helper to render Symptom Flare & Functional Burden section
+    pw.Widget buildSymptomBurdenSection() {
+      if (!effectiveIncludeSymptomBurden) return pw.SizedBox();
+
+      final symptomRecords = ordered
+          .where((r) => r.category == RecordCategory.symptom)
+          .toList();
+      if (symptomRecords.isEmpty) return pw.SizedBox();
+
+      final allEpisodes = SymptomBurdenCalculator.extractEpisodes(
+        symptomRecords,
+      );
+      final rangeStart =
+          effectiveDateRange?.start ??
+          allEpisodes.last.onsetLocalDay;
+      final rangeEnd =
+          effectiveDateRange?.end ??
+          allEpisodes.first.effectiveEndLocalDay;
+      final burden = SymptomBurdenCalculator.summarizeRange(
+        symptomRecords,
+        start: rangeStart,
+        end: rangeEnd,
+      );
+
+      final rescueSummary = burden.rescueMedicationCounts.entries
+          .map((e) => '${e.key} (${e.value}x)')
+          .join(', ');
+
+      return pw.Column(
+        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        children: [
+          pw.Text(
+            'Symptom Flare & Functional Burden (${burden.totalEpisodes})',
+            style: pw.TextStyle(
+              fontSize: 12,
+              fontWeight: pw.FontWeight.bold,
+              color: specialtyHeaderColor,
+            ),
+          ),
+          pw.SizedBox(height: 4),
+          pw.Container(
+            padding: const pw.EdgeInsets.all(8),
+            decoration: pw.BoxDecoration(
+              color: PdfColor.fromHex('#F8FAFC'),
+              borderRadius: const pw.BorderRadius.all(pw.Radius.circular(4)),
+              border: pw.Border.all(
+                color: PdfColor.fromHex('#CBD5E1'),
+                width: 0.5,
+              ),
+            ),
+            child: pw.Column(
+              crossAxisAlignment: pw.CrossAxisAlignment.start,
+              children: [
+                pw.Text(
+                  'Episode Days: ${burden.totalEpisodeDays}   |   '
+                  'Severe Days: ${burden.severeDays}   |   '
+                  'Activity Limitation Days: ${burden.activityLimitationDays}   |   '
+                  'Rescue Med Uses: ${burden.totalRescueMedicationUses}',
+                  style: pw.TextStyle(
+                    fontSize: 8.5,
+                    fontWeight: pw.FontWeight.bold,
+                    color: PdfColors.grey900,
+                  ),
+                ),
+                if (rescueSummary.isNotEmpty) ...[
+                  pw.SizedBox(height: 3),
+                  pw.Text(
+                    'Abortive / Rescue Medications: $rescueSummary',
+                    style: const pw.TextStyle(
+                      fontSize: 8,
+                      color: PdfColors.grey800,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          pw.SizedBox(height: 6),
+          pw.TableHelper.fromTextArray(
+            headers: const [
+              'Onset Date',
+              'Duration',
+              'Symptom',
+              'Peak Severity',
+              'Functional Impact',
+              'Rescue Meds',
+            ],
+            data: burden.episodes.map((ep) {
+              final d = ep.details;
+              final peakStr = d.peakNumericSeverity != null
+                  ? '${d.severity.label} (${d.peakNumericSeverity}/10)'
+                  : d.severity.label;
+              return [
+                _formatDate(ep.onset),
+                d.formattedDuration ?? 'Point-in-time',
+                d.name,
+                peakStr,
+                d.functionalDisability.label,
+                d.rescueMedications.isEmpty
+                    ? '-'
+                    : d.rescueMedications.join(', '),
+              ];
+            }).toList(),
+            headerStyle: pw.TextStyle(
+              fontWeight: pw.FontWeight.bold,
+              color: PdfColors.white,
+              fontSize: 8,
+            ),
+            headerDecoration: pw.BoxDecoration(color: specialtyHeaderColor),
+            cellStyle: const pw.TextStyle(fontSize: 8),
+            cellPadding: const pw.EdgeInsets.symmetric(
+              horizontal: 5,
+              vertical: 4,
+            ),
+            border: pw.TableBorder(
+              horizontalInside: pw.BorderSide(
+                color: PdfColor.fromHex('#E0E0E0'),
+                width: 0.5,
+              ),
+            ),
+          ),
+          pw.SizedBox(height: 4),
+          pw.Text(
+            'Note: Episode counts, severity ratings, and functional impact reflect patient-logged entries for clinician review.',
+            style: const pw.TextStyle(
+              fontSize: 7,
+              fontStyle: pw.FontStyle.italic,
+              color: PdfColors.grey700,
+            ),
+          ),
+          pw.SizedBox(height: 14),
+        ],
+      );
+    }
+
     // Helper to render patient discussion topics / agenda
     pw.Widget buildQuestionsSection() {
       final combinedAgenda = <String>[
@@ -1546,6 +1818,7 @@ class HealthExportService {
               buildDrugSafetyAdvisoriesSection(),
             if (effectiveIncludeImmunizationForecast)
               buildImmunizationForecastSection(),
+            if (effectiveIncludeSymptomBurden) buildSymptomBurdenSection(),
             if (effectiveIncludeQuestions) buildQuestionsSection(),
           ] else if (effectiveSpecialty ==
               DoctorVisitSpecialty.endocrinology) ...[
@@ -1571,6 +1844,7 @@ class HealthExportService {
               buildDrugSafetyAdvisoriesSection(),
             if (effectiveIncludeImmunizationForecast)
               buildImmunizationForecastSection(),
+            if (effectiveIncludeSymptomBurden) buildSymptomBurdenSection(),
             if (effectiveIncludeQuestions) buildQuestionsSection(),
           ] else ...[
             // Annual Wellness / General Template
@@ -1592,6 +1866,7 @@ class HealthExportService {
               buildDrugSafetyAdvisoriesSection(),
             if (effectiveIncludeImmunizationForecast)
               buildImmunizationForecastSection(),
+            if (effectiveIncludeSymptomBurden) buildSymptomBurdenSection(),
             if (effectiveIncludeQuestions) buildQuestionsSection(),
           ],
         ],
@@ -1613,6 +1888,7 @@ class HealthExportService {
     bool includeQuestions = true,
     bool? includeImmunizationForecast,
     bool? includeDrugSafetyAdvisories,
+    bool? includeSymptomBurden,
     DoctorVisitPreparationConfig? config,
   }) async {
     final pdf = await buildDoctorVisitSummaryPdfDocument(
@@ -1627,6 +1903,7 @@ class HealthExportService {
       includeQuestions: includeQuestions,
       includeImmunizationForecast: includeImmunizationForecast,
       includeDrugSafetyAdvisories: includeDrugSafetyAdvisories,
+      includeSymptomBurden: includeSymptomBurden,
       config: config,
     );
     final directory = await getTemporaryDirectory();
